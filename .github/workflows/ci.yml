@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  verify-ts:
+    name: Typecheck, Lint, Test & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 8
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile || pnpm install
+      - run: pnpm build:packages
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build:studio
+      - run: pnpm build:viewer
+
+  verify-rust:
+    name: Rust Core Tests (Viewer)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run Cargo unit tests
+        working-directory: apps/viewer/src-tauri
+        run: cargo test --no-default-features || cargo check

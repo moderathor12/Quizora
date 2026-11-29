@@ -1,0 +1,32 @@
+{
+  "name": "quizora",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Quizora — Create. Export. Play.",
+  "scripts": {
+    "dev:studio": "pnpm --filter @quizora/studio dev",
+    "build:studio": "pnpm --filter @quizora/studio build",
+    "preview:studio": "pnpm --filter @quizora/studio preview",
+    "dev:viewer": "pnpm --filter @quizora/viewer dev",
+    "build:viewer": "pnpm --filter @quizora/viewer build",
+    "build:packages": "pnpm --filter './packages/**' build",
+    "build": "pnpm build:packages && pnpm build:studio",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,css,md}\" --ignore-path .gitignore",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,css,md}\" --ignore-path .gitignore",
+    "clean": "pnpm -r clean && rimraf node_modules"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.5",
+    "prettier": "^3.2.4",
+    "rimraf": "^5.0.5",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  },
+  "packageManager": "pnpm@8.15.1"
+}

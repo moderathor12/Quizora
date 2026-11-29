@@ -1,0 +1,12 @@
+node_modules
+dist
+build
+.turbo
+*.quizx
+*.local
+.env
+.env.*
+!.env.example
+coverage
+*.tsbuildinfo
+src-tauri/target

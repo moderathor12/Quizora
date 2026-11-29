@@ -1,0 +1,33 @@
+name: Build Quizora Viewer (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'viewer-v*'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 8
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+      - uses: dtolnay/rust-toolchain@stable
+      - run: pnpm install
+      - run: pnpm build:packages
+      - name: Build Tauri Windows Installer
+        uses: tauri-apps/tauri-action@v0
+        with:
+          projectPath: apps/viewer
+          tagName: ${{ github.ref_name }}
+          releaseName: 'Quizora Viewer ${{ github.ref_name }}'
+          releaseDraft: true
+          args: '--bundles nsis,msi'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

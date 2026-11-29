@@ -1,0 +1,59 @@
+{
+  "productName": "Quizora Viewer",
+  "version": "0.1.0",
+  "identifier": "com.quizora.viewer",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "pnpm dev",
+    "beforeBuildCommand": "pnpm build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Quizora Viewer",
+        "width": 1024,
+        "height": 768,
+        "minWidth": 800,
+        "minHeight": 600,
+        "resizable": true,
+        "fullscreen": false,
+        "center": true,
+        "decorations": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'"
+    }
+  },
+  "plugins": {
+    "dialog": {},
+    "shell": {
+      "open": false
+    },
+    "fs": {
+      "scope": {
+        "allow": ["**"]
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["quizx"],
+        "name": "Quizora Package",
+        "description": "Quizora Quiz Package",
+        "mimeType": "application/x-quizx"
+      }
+    ]
+  }
+}
