@@ -151,7 +151,8 @@ describe('Quizora Viewer', () => {
 
     expect(readResult.validation.valid).toBe(true);
     expect(readResult.package).not.toBeNull();
-    const pkg = readResult.package!;
+    if (!readResult.package) throw new Error('Expected package');
+    const pkg = readResult.package;
 
     const store = useGameStore.getState();
     store.loadPackage(pkg);

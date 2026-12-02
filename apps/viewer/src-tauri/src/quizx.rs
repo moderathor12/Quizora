@@ -165,3 +165,33 @@ pub fn open_quizx_package(path: &str) -> Result<OpenQuizxResponse> {
         warnings,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_is_safe_path() {
+        assert!(is_safe_path("manifest.json"));
+        assert!(is_safe_path("assets/images/logo.png"));
+        assert!(!is_safe_path(""));
+        assert!(!is_safe_path("../secret.txt"));
+        assert!(!is_safe_path("assets/../../etc/passwd"));
+        assert!(!is_safe_path("/etc/passwd"));
+        assert!(!is_safe_path("file\0.json"));
+    }
+
+    #[test]
+    fn test_sha256_hex() {
+        let digest = sha256_hex(b"quizora");
+        assert_eq!(digest.len(), 64);
+        assert_eq!(digest, sha256_hex(b"quizora"));
+        assert_ne!(digest, sha256_hex(b"quizora2"));
+    }
+
+    #[test]
+    fn test_rejects_missing_file() {
+        let res = open_quizx_package("nonexistent_file_12345.quizx");
+        assert!(res.is_err());
+    }
+}

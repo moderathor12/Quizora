@@ -32,7 +32,6 @@ export function MediaLibraryPage() {
     return () => {
       Object.values(urls).forEach((u) => URL.revokeObjectURL(u));
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleDelete = async (id: string) => {

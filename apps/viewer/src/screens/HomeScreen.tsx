@@ -106,7 +106,9 @@ export default function HomeScreen({ isLoading, loadError }: Props) {
                   {entry.filePath && (
                     <button
                       className={styles.recentBtn}
-                      onClick={() => handleReopen(entry.filePath!)}
+                      onClick={() => {
+                        if (entry.filePath) void handleReopen(entry.filePath);
+                      }}
                     >
                       Open
                     </button>

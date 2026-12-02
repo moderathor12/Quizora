@@ -51,3 +51,27 @@ pub fn initialize_db(path: &Path) -> Result<Connection> {
 
     Ok(conn)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_initialize_db_in_memory() {
+        let conn = initialize_db(Path::new(":memory:")).expect("Failed to init in-memory DB");
+        let count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM sessions", [], |r| r.get(0))
+            .expect("sessions table should exist");
+        assert_eq!(count, 0);
+
+        let p_count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM session_participants", [], |r| r.get(0))
+            .expect("session_participants table should exist");
+        assert_eq!(p_count, 0);
+
+        let q_count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM question_results", [], |r| r.get(0))
+            .expect("question_results table should exist");
+        assert_eq!(q_count, 0);
+    }
+}
