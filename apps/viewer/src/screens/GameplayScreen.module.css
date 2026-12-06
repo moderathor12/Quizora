@@ -1,9 +1,10 @@
 .root {
-  min-height: 100vh;
+  height: 100vh;
   display: flex;
   flex-direction: column;
   background: var(--color-background);
   position: relative;
+  overflow: hidden;
 }
 
 .topBar {
@@ -103,12 +104,13 @@
 
 .content {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.5rem;
-  padding: 2rem;
+  gap: 1rem;
+  padding: 1.25rem 2rem;
   max-width: 720px;
   margin: 0 auto;
   width: 100%;
@@ -119,18 +121,18 @@
   text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.35rem;
 }
 
 .questionText {
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   font-weight: 700;
   margin: 0;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .timerLabel {
-  font-size: 2rem;
+  font-size: 1.5rem;
   font-weight: 800;
   color: var(--color-primary);
 }
@@ -147,7 +149,7 @@
 
 .mediaImage {
   max-width: 100%;
-  max-height: 260px;
+  max-height: min(220px, 28vh);
   border-radius: 0.75rem;
   object-fit: contain;
   border: 1px solid var(--color-border);
