@@ -32,22 +32,32 @@ export default function GameplayScreen() {
   const participant = participants[activeParticipantIndex];
   const rafRef = useRef<number>(0);
 
-  // Resolve media URL if question has mediaId
-  const mediaInfo = useMemo(() => {
-    if (!pkg || !question?.mediaId) return null;
-    const asset = pkg.quiz.mediaAssets.find((m) => m.id === question.mediaId);
-    if (!asset) return null;
-    const bytes = pkg.assets.get(asset.path);
-    if (!bytes) return null;
-    const blob = new Blob([bytes.slice().buffer], { type: asset.mimeType });
-    return { url: URL.createObjectURL(blob), type: asset.type };
-  }, [pkg, question?.mediaId]);
+  // Resolve media URL if question has mediaId (created & revoked in useEffect for StrictMode safety)
+  const [mediaInfo, setMediaInfo] = useState<{ url: string; type: 'image' | 'audio' | 'video' } | null>(null);
 
   useEffect(() => {
+    if (!pkg || !question?.mediaId) {
+      setMediaInfo(null);
+      return;
+    }
+    const asset = pkg.quiz.mediaAssets.find((m) => m.id === question.mediaId);
+    if (!asset) {
+      setMediaInfo(null);
+      return;
+    }
+    const bytes = pkg.assets.get(asset.path);
+    if (!bytes) {
+      setMediaInfo(null);
+      return;
+    }
+    const blob = new Blob([bytes.slice().buffer], { type: asset.mimeType });
+    const objectUrl = URL.createObjectURL(blob);
+    setMediaInfo({ url: objectUrl, type: asset.type });
+
     return () => {
-      if (mediaInfo?.url) URL.revokeObjectURL(mediaInfo.url);
+      URL.revokeObjectURL(objectUrl);
     };
-  }, [mediaInfo?.url]);
+  }, [pkg, question?.mediaId]);
 
   // Timer RAF loop
   useEffect(() => {

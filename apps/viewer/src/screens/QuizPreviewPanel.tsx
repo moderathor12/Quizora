@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { useGameStore } from '../game-engine/game-store';
 import { useViewerStore } from '../app/viewer-store';
 import styles from './QuizPreviewPanel.module.css';
@@ -6,15 +6,29 @@ import styles from './QuizPreviewPanel.module.css';
 export default function QuizPreviewPanel() {
   const { pkg, unloadPackage } = useGameStore();
   const setScreen = useViewerStore((s) => s.setScreen);
+  const [coverUrl, setCoverUrl] = useState<string | null>(null);
 
-  const coverUrl = useMemo(() => {
-    if (!pkg || !pkg.quiz.coverMediaId) return null;
+  useEffect(() => {
+    if (!pkg || !pkg.quiz.coverMediaId) {
+      setCoverUrl(null);
+      return;
+    }
     const assetMeta = pkg.quiz.mediaAssets.find((m) => m.id === pkg.quiz.coverMediaId);
-    if (!assetMeta) return null;
+    if (!assetMeta) {
+      setCoverUrl(null);
+      return;
+    }
     const bytes = pkg.assets.get(assetMeta.path);
-    if (!bytes) return null;
+    if (!bytes) {
+      setCoverUrl(null);
+      return;
+    }
     const blob = new Blob([bytes.slice().buffer], { type: assetMeta.mimeType });
-    return URL.createObjectURL(blob);
+    const objectUrl = URL.createObjectURL(blob);
+    setCoverUrl(objectUrl);
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+    };
   }, [pkg]);
 
   if (!pkg) return null;
