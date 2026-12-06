@@ -3,7 +3,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-bg);
+  background: var(--color-background);
   padding: 2rem;
 }
 
@@ -47,12 +47,12 @@
   padding: 0.875rem 1rem;
   border: 1px solid var(--color-border);
   border-radius: 0.5rem;
-  background: var(--color-bg);
+  background: var(--color-background);
 }
 
 .first {
-  background: #FFF7ED;
-  border-color: #FED7AA;
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
 }
 
 .rank {
@@ -82,7 +82,7 @@
 .nextBtn {
   padding: 0.875rem;
   background: var(--color-primary);
-  color: #fff;
+  color: var(--color-text-on-primary);
   border: none;
   border-radius: 0.5rem;
   font-size: 1rem;

@@ -3,7 +3,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-bg);
+  background: var(--color-background);
   padding: 2rem;
 }
 
@@ -70,12 +70,12 @@
 
 .modeCard:hover {
   border-color: var(--color-primary);
-  background: #EEF3FF;
+  background: var(--color-primary-subtle);
 }
 
 .modeActive {
   border-color: var(--color-primary);
-  background: #EEF3FF;
+  background: var(--color-primary-subtle);
 }
 
 .modeIcon {
@@ -168,7 +168,7 @@
 .startBtn {
   padding: 0.875rem;
   background: var(--color-primary);
-  color: #fff;
+  color: var(--color-text-on-primary);
   border: none;
   border-radius: 0.5rem;
   font-size: 1.05rem;

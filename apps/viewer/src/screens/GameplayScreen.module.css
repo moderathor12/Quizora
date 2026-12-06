@@ -2,7 +2,7 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--color-bg);
+  background: var(--color-background);
   position: relative;
 }
 
@@ -46,7 +46,7 @@
 }
 
 .pauseBtn:hover {
-  background: var(--color-bg);
+  background: var(--color-background);
 }
 
 .timerBarTrack {
@@ -93,7 +93,7 @@
 .resumeBtn {
   padding: 0.875rem 2rem;
   background: var(--color-primary);
-  color: #fff;
+  color: var(--color-text-on-primary);
   border: none;
   border-radius: 0.5rem;
   font-size: 1rem;
@@ -174,12 +174,12 @@
 }
 
 .feedbackCorrect {
-  background: #DCFCE7;
+  background: var(--color-success-bg);
   color: var(--color-success);
 }
 
 .feedbackWrong {
-  background: #FEE2E2;
+  background: var(--color-error-bg);
   color: var(--color-error);
 }
 
@@ -205,17 +205,17 @@
 
 .optionBtn:hover {
   border-color: var(--color-primary);
-  background: #EEF3FF;
+  background: var(--color-primary-subtle);
 }
 
 .optionSelected {
   border-color: var(--color-primary);
-  background: #EEF3FF;
+  background: var(--color-primary-subtle);
 }
 
 .optionCorrect {
   border-color: var(--color-success);
-  background: #DCFCE7;
+  background: var(--color-success-bg);
   color: var(--color-success);
   cursor: default;
 }
@@ -254,7 +254,7 @@
 
 .tfTrue:hover {
   border-color: var(--color-success);
-  background: #DCFCE7;
+  background: var(--color-success-bg);
 }
 
 .tfFalse {
@@ -263,7 +263,7 @@
 
 .tfFalse:hover {
   border-color: var(--color-error);
-  background: #FEE2E2;
+  background: var(--color-error-bg);
 }
 
 .msWrap,
@@ -277,7 +277,7 @@
 .submitBtn {
   padding: 0.875rem;
   background: var(--color-primary);
-  color: #fff;
+  color: var(--color-text-on-primary);
   border: none;
   border-radius: 0.5rem;
   font-size: 1rem;
@@ -320,7 +320,7 @@
 
 .acceptedAnswer {
   padding: 0.4rem 1rem;
-  background: #DCFCE7;
+  background: var(--color-success-bg);
   color: var(--color-success);
   border-radius: 999px;
   font-weight: 600;
@@ -376,12 +376,12 @@
 
 .matchOption:hover {
   border-color: var(--color-primary);
-  background: #EEF3FF;
+  background: var(--color-primary-subtle);
 }
 
 .matchedChip {
   padding: 0.3rem 0.75rem;
-  background: #EEF3FF;
+  background: var(--color-primary-subtle);
   color: var(--color-primary);
   border: 1px solid var(--color-primary);
   border-radius: 0.375rem;
@@ -392,18 +392,18 @@
 .explanation {
   width: 100%;
   padding: 1rem;
-  background: #FFF7ED;
-  border: 1px solid #FED7AA;
+  background: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
   border-radius: 0.5rem;
   font-size: 0.9rem;
-  color: #92400E;
+  color: var(--color-warning-text);
   line-height: 1.6;
 }
 
 .nextBtn {
   padding: 1rem 3rem;
   background: var(--color-primary);
-  color: #fff;
+  color: var(--color-text-on-primary);
   border: none;
   border-radius: 0.5rem;
   font-size: 1.1rem;
@@ -415,4 +415,14 @@
 
 .nextBtn:hover {
   opacity: 0.9;
+}
+
+@media (max-width: 640px) {
+  .optionGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .tfRow {
+    flex-direction: column;
+  }
 }

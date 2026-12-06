@@ -2,9 +2,9 @@
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: var(--color-bg);
+  background: var(--color-background);
   color: var(--color-text-primary);
-  font-family: var(--font-sans);
+  font-family: var(--font-family-base);
 }
 
 .header {
@@ -38,7 +38,7 @@
 }
 
 .localeBtn:hover {
-  background: var(--color-bg);
+  background: var(--color-background);
 }
 
 .main {
@@ -90,7 +90,7 @@
 
 .dropZone:hover {
   border-color: var(--color-primary);
-  background: #EEF3FF;
+  background: var(--color-primary-subtle);
 }
 
 .dropIcon {
@@ -112,7 +112,7 @@
 .openBtn {
   padding: 0.75rem 2rem;
   background: var(--color-primary);
-  color: #fff;
+  color: var(--color-text-on-primary);
   border: none;
   border-radius: 0.5rem;
   font-size: 1rem;
@@ -133,11 +133,11 @@
 .errorBanner {
   width: 100%;
   padding: 0.75rem 1rem;
-  background: #FEE2E2;
+  background: var(--color-error-bg);
   color: var(--color-error);
   border-radius: 0.5rem;
   font-size: 0.9rem;
-  border: 1px solid #FECACA;
+  border: 1px solid var(--color-error-border);
 }
 
 .recent {
@@ -201,7 +201,7 @@
 }
 
 .recentBtn:hover {
-  background: var(--color-bg);
+  background: var(--color-background);
 }
 
 .footer {
@@ -224,7 +224,7 @@
 }
 
 .footerTab:hover {
-  background: var(--color-bg);
+  background: var(--color-background);
   color: var(--color-text-primary);
 }
 
