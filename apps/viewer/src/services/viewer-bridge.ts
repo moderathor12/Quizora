@@ -1,8 +1,21 @@
 import { invoke } from '@tauri-apps/api/core';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
-import { readQuizxPackage, type QuizxPackage, type PackageValidationResult } from '@quizora/quizx-core';
+import {
+  readQuizxPackage,
+  validateManifest,
+  QUIZX_ASSETS_DIR,
+  type QuizxPackage,
+  type PackageValidationResult,
+} from '@quizora/quizx-core';
 import type { SessionResults } from '@quizora/game-core';
-import type { Quiz } from '@quizora/quiz-schema';
+import {
+  validateQuiz,
+  validateMediaAsset,
+  MAX_IMAGE_SIZE_BYTES,
+  MAX_AUDIO_SIZE_BYTES,
+  MAX_VIDEO_SIZE_BYTES,
+  type Quiz,
+} from '@quizora/quiz-schema';
 
 // ─── Viewer Native / Offline Bridge ──────────────────────────────────────────
 
@@ -101,10 +114,117 @@ export async function openQuizxByPath(path: string): Promise<OpenQuizxResult> {
   if (isTauriEnvironment()) {
     try {
       const resp = await invoke<RustOpenResponse>('open_quizx_file', { path });
+      const warnings: PackageValidationResult['warnings'] = [...(resp.warnings ?? [])];
+
+      const manifestValidation = validateManifest(resp.manifest);
+      if (!manifestValidation.valid) {
+        return {
+          package: null,
+          validation: {
+            valid: false,
+            errors: manifestValidation.errors,
+            warnings: [...warnings, ...manifestValidation.warnings],
+          },
+          filePath: path,
+        };
+      }
+
+      const quizValidation = validateQuiz(resp.quiz);
+      if (!quizValidation.valid) {
+        return {
+          package: null,
+          validation: {
+            valid: false,
+            errors: quizValidation.errors.map((e) => ({
+              code: 'QUIZ_SCHEMA_ERROR',
+              message: e.message,
+              path: e.path,
+            })),
+            warnings,
+          },
+          filePath: path,
+        };
+      }
+
       const assets = new Map<string, Uint8Array>();
-      for (const [assetPath, b64] of Object.entries(resp.assetsBase64)) {
+      for (const [assetPath, b64] of Object.entries(resp.assetsBase64 ?? {})) {
         assets.set(assetPath, base64ToUint8Array(b64));
       }
+
+      const maxSizeByType: Record<string, number> = {
+        image: MAX_IMAGE_SIZE_BYTES,
+        audio: MAX_AUDIO_SIZE_BYTES,
+        video: MAX_VIDEO_SIZE_BYTES,
+      };
+
+      for (const asset of resp.quiz.mediaAssets) {
+        const assetCheck = validateMediaAsset(asset);
+        if (!assetCheck.valid) {
+          return {
+            package: null,
+            validation: {
+              valid: false,
+              errors: assetCheck.errors.map((e) => ({
+                code: 'INVALID_MEDIA_ASSET',
+                message: e.message,
+                path: asset.path,
+              })),
+              warnings,
+            },
+            filePath: path,
+          };
+        }
+
+        const normalizedPath = asset.path.startsWith(`${QUIZX_ASSETS_DIR}/`)
+          ? asset.path
+          : `${QUIZX_ASSETS_DIR}/${asset.path}`;
+        const bytes = assets.get(asset.path) ?? assets.get(normalizedPath);
+        if (!bytes) {
+          warnings.push({
+            code: 'MISSING_ASSET',
+            message: `Referenced asset not found in package: ${asset.path}`,
+          });
+          continue;
+        }
+
+        if (bytes.byteLength !== asset.sizeBytes) {
+          return {
+            package: null,
+            validation: {
+              valid: false,
+              errors: [
+                {
+                  code: 'ASSET_SIZE_MISMATCH',
+                  message: `Asset byte length (${bytes.byteLength}) does not match declared sizeBytes (${asset.sizeBytes}): ${asset.path}`,
+                  path: asset.path,
+                },
+              ],
+              warnings,
+            },
+            filePath: path,
+          };
+        }
+
+        const maxBytes = maxSizeByType[asset.type] ?? 0;
+        if (bytes.byteLength > maxBytes) {
+          return {
+            package: null,
+            validation: {
+              valid: false,
+              errors: [
+                {
+                  code: 'ASSET_SIZE_EXCEEDED',
+                  message: `Extracted asset exceeds maximum size for ${asset.type}: ${asset.path}`,
+                  path: asset.path,
+                },
+              ],
+              warnings,
+            },
+            filePath: path,
+          };
+        }
+      }
+
       const pkg: QuizxPackage = {
         manifest: resp.manifest,
         quiz: resp.quiz,
@@ -113,7 +233,7 @@ export async function openQuizxByPath(path: string): Promise<OpenQuizxResult> {
       recordRecentQuiz(pkg.quiz, path);
       return {
         package: pkg,
-        validation: { valid: true, errors: [], warnings: resp.warnings },
+        validation: { valid: true, errors: [], warnings },
         filePath: path,
       };
     } catch (err) {
