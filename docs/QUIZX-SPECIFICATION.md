@@ -44,10 +44,13 @@ example.quizx
 
 ## 5. Security Limits
 
-- Max compressed size: 500 MB
-- Max uncompressed size: 1 GB
+- Max compressed size: 500 MB (checked prior to archive decompression)
+- Max uncompressed size: 1 GB (including `manifest.json`, `quiz.json`, and all `assets/*`, counted from actual decompressed bytes during streaming)
 - Max archive entries: 1,000
+- Max compression ratio: 100:1 (enforced when an entry's uncompressed size exceeds 1 MB)
 - Max path length: 260 characters
-- Max JSON size (`manifest.json`, `quiz.json`): 10 MB each
+- Max JSON size (`manifest.json`, `quiz.json`): 10 MB each (enforced during streaming decompression)
 - Allowed paths: `manifest.json`, `quiz.json`, `assets/images/*`, `assets/audio/*`, `assets/videos/*`
-- Path traversal (`../`), absolute paths, drive letters (`:`), and executable/HTML payloads are strictly rejected.
+- Duplicate archive entry paths are rejected.
+- Path traversal (`../`), null bytes (`\0`), absolute paths, drive letters (`:`), and executable/HTML/script payloads (`.html`, `.htm`, `.js`, `.mjs`, `.exe`, `.bat`, `.cmd`, `.ps1`, `.sh`, `.vbs`) are strictly rejected.
+- When `manifest.checksum` (64-hex SHA-256 of `quiz.json`) is present, verification fails closed if cryptographic hashing is unavailable.

@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@quizora/quiz-schema": "workspace:*",
+    "fflate": "^0.8.4",
     "jszip": "^3.10.1",
     "zod": "^3.22.4"
   },

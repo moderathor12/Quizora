@@ -135,7 +135,7 @@ export type MatchingPairsQuestion = z.infer<typeof MatchingPairsQuestionSchema>;
 export type MatchingPair = z.infer<typeof MatchingPairSchema>;
 
 // Discriminated union of all question types
-export const QuestionSchema = z.discriminatedUnion('type', [
+const BaseQuestionUnionSchema = z.discriminatedUnion('type', [
   MultipleChoiceQuestionSchema,
   TrueFalseQuestionSchema,
   MultipleSelectQuestionSchema,
@@ -143,6 +143,52 @@ export const QuestionSchema = z.discriminatedUnion('type', [
   FillInTheBlankQuestionSchema,
   MatchingPairsQuestionSchema,
 ]);
+
+function checkUniqueIds(
+  items: ReadonlyArray<{ id: string }>,
+  basePath: (string | number)[],
+  label: string,
+  ctx: z.RefinementCtx
+): Set<string> {
+  const seen = new Set<string>();
+  items.forEach((item, idx) => {
+    if (seen.has(item.id)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [...basePath, idx, 'id'],
+        message: `Duplicate ${label} id: ${item.id}`,
+      });
+    }
+    seen.add(item.id);
+  });
+  return seen;
+}
+
+export const QuestionSchema = BaseQuestionUnionSchema.superRefine((q, ctx) => {
+  if (q.type === 'multiple_choice' || q.type === 'image_question') {
+    const optionIds = checkUniqueIds(q.options, ['options'], 'option', ctx);
+    if (!optionIds.has(q.correctAnswerId)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['correctAnswerId'],
+        message: `correctAnswerId ${q.correctAnswerId} must match an option id`,
+      });
+    }
+  } else if (q.type === 'multiple_select') {
+    const optionIds = checkUniqueIds(q.options, ['options'], 'option', ctx);
+    q.correctAnswerIds.forEach((id, idx) => {
+      if (!optionIds.has(id)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['correctAnswerIds', idx],
+          message: `correctAnswerIds[${idx}] (${id}) must match an option id`,
+        });
+      }
+    });
+  } else if (q.type === 'matching_pairs') {
+    checkUniqueIds(q.pairs, ['pairs'], 'pair', ctx);
+  }
+});
 
 export type Question = z.infer<typeof QuestionSchema>;
 
@@ -207,22 +253,27 @@ export type QuizSettings = z.infer<typeof QuizSettingsSchema>;
 export const QuizStatusSchema = z.enum(['draft', 'ready', 'archived']);
 export type QuizStatus = z.infer<typeof QuizStatusSchema>;
 
-export const QuizSchema = z.object({
-  id: QuizIdSchema,
-  title: z.string().min(1, 'Quiz title is required').max(200),
-  description: z.string().max(2000).optional(),
-  author: z.string().max(100).optional(),
-  coverMediaId: MediaIdSchema.optional(),
-  status: QuizStatusSchema.default('draft'),
-  language: z.string().default('en'),
-  settings: QuizSettingsSchema,
-  questions: z.array(QuestionSchema),
-  /** All media assets referenced by this quiz */
-  mediaAssets: z.array(MediaAssetSchema),
-  createdAt: z.string().datetime(),
-  updatedAt: z.string().datetime(),
-  /** Schema version for migration purposes */
-  schemaVersion: z.string().default('1.0.0'),
-});
+export const QuizSchema = z
+  .object({
+    id: QuizIdSchema,
+    title: z.string().min(1, 'Quiz title is required').max(200),
+    description: z.string().max(2000).optional(),
+    author: z.string().max(100).optional(),
+    coverMediaId: MediaIdSchema.optional(),
+    status: QuizStatusSchema.default('draft'),
+    language: z.string().default('en'),
+    settings: QuizSettingsSchema,
+    questions: z.array(QuestionSchema),
+    /** All media assets referenced by this quiz */
+    mediaAssets: z.array(MediaAssetSchema),
+    createdAt: z.string().datetime(),
+    updatedAt: z.string().datetime(),
+    /** Schema version for migration purposes */
+    schemaVersion: z.string().default('1.0.0'),
+  })
+  .superRefine((quiz, ctx) => {
+    checkUniqueIds(quiz.questions, ['questions'], 'question', ctx);
+    checkUniqueIds(quiz.mediaAssets, ['mediaAssets'], 'mediaAsset', ctx);
+  });
 
 export type Quiz = z.infer<typeof QuizSchema>;

@@ -72,6 +72,29 @@ describe('validateQuiz', () => {
     const result = validateQuiz(quiz);
     expect(result.valid).toBe(false);
   });
+
+  it('fails when question.id is duplicated in a quiz', () => {
+    const q1 = makeValidMCQuestion(0);
+    const q2 = makeValidMCQuestion(1);
+    q2.id = q1.id;
+    const result = validateQuiz(makeValidQuiz({ questions: [q1, q2] as Quiz['questions'] }));
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.path === 'questions.1.id')).toBe(true);
+  });
+
+  it('fails when mediaAsset.id is duplicated in a quiz', () => {
+    const dupId = randomUUID();
+    const result = validateQuiz(
+      makeValidQuiz({
+        mediaAssets: [
+          { id: dupId, type: 'image', path: 'assets/images/a.png', mimeType: 'image/png', sizeBytes: 10 },
+          { id: dupId, type: 'image', path: 'assets/images/b.png', mimeType: 'image/png', sizeBytes: 10 },
+        ],
+      })
+    );
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.path === 'mediaAssets.1.id')).toBe(true);
+  });
 });
 
 describe('checkQuizReadiness', () => {
@@ -84,6 +107,14 @@ describe('checkQuizReadiness', () => {
     const result = checkQuizReadiness(makeValidQuiz({ questions: [] }));
     expect(result.valid).toBe(false);
     expect(result.errors.some((e) => e.path === 'questions')).toBe(true);
+  });
+
+  it('fails when option.mediaId references missing mediaAsset', () => {
+    const q = makeValidMCQuestion(0);
+    (q.options[0] as { id: string; text: string; mediaId?: string }).mediaId = randomUUID();
+    const result = checkQuizReadiness(makeValidQuiz({ questions: [q] as Quiz['questions'] }));
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.path === 'questions[0].options[0].mediaId')).toBe(true);
   });
 });
 
@@ -142,6 +173,88 @@ describe('validateQuestion', () => {
       ],
     };
     expect(validateQuestion(q).valid).toBe(true);
+  });
+
+  it('fails multiple choice when correctAnswerId is not in options', () => {
+    const q = { ...makeValidMCQuestion(), correctAnswerId: randomUUID() };
+    const result = validateQuestion(q);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.path === 'correctAnswerId')).toBe(true);
+  });
+
+  it('fails multiple choice when option.id is duplicated', () => {
+    const dupId = randomUUID();
+    const q = {
+      ...makeValidMCQuestion(),
+      options: [
+        { id: dupId, text: 'A' },
+        { id: dupId, text: 'B' },
+      ],
+      correctAnswerId: dupId,
+    };
+    const result = validateQuestion(q);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.path === 'options.1.id')).toBe(true);
+  });
+
+  it('fails image_question when correctAnswerId is not in options', () => {
+    const optA = randomUUID();
+    const q = {
+      id: randomUUID(),
+      type: 'image_question',
+      text: 'Identify',
+      mediaId: randomUUID(),
+      points: 1000,
+      timeLimitSeconds: 30,
+      order: 0,
+      options: [
+        { id: optA, text: 'A' },
+        { id: randomUUID(), text: 'B' },
+      ],
+      correctAnswerId: randomUUID(),
+    };
+    const result = validateQuestion(q);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.path === 'correctAnswerId')).toBe(true);
+  });
+
+  it('fails multiple_select when any correctAnswerIds entry is not in options', () => {
+    const optA = randomUUID();
+    const q = {
+      id: randomUUID(),
+      type: 'multiple_select',
+      text: 'Pick all',
+      points: 1000,
+      timeLimitSeconds: 30,
+      order: 0,
+      options: [
+        { id: optA, text: 'A' },
+        { id: randomUUID(), text: 'B' },
+      ],
+      correctAnswerIds: [optA, randomUUID()],
+    };
+    const result = validateQuestion(q);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.path === 'correctAnswerIds.1')).toBe(true);
+  });
+
+  it('fails matching_pairs when pair.id is duplicated', () => {
+    const dupId = randomUUID();
+    const q = {
+      id: randomUUID(),
+      type: 'matching_pairs',
+      text: 'Match',
+      points: 1000,
+      timeLimitSeconds: 30,
+      order: 0,
+      pairs: [
+        { id: dupId, left: 'A', right: '1' },
+        { id: dupId, left: 'B', right: '2' },
+      ],
+    };
+    const result = validateQuestion(q);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.path === 'pairs.1.id')).toBe(true);
   });
 });
 
