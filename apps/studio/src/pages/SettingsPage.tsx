@@ -21,7 +21,13 @@ export function SettingsPage() {
 
   return (
     <div style={{ maxWidth: 680, margin: '0 auto' }}>
-      <h1 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-6)' }}>
+      <h1
+        style={{
+          fontSize: 'var(--font-size-2xl)',
+          fontWeight: 'var(--font-weight-bold)',
+          marginBottom: 'var(--space-6)',
+        }}
+      >
         {t.common.settings}
       </h1>
       <div
@@ -37,7 +43,13 @@ export function SettingsPage() {
       >
         {/* Interface Language */}
         <section>
-          <h2 style={{ fontSize: 'var(--font-size-md)', fontWeight: 600, marginBottom: 'var(--space-3)' }}>
+          <h2
+            style={{
+              fontSize: 'var(--font-size-md)',
+              fontWeight: 600,
+              marginBottom: 'var(--space-3)',
+            }}
+          >
             {t.settings.language}
           </h2>
           <select
@@ -55,15 +67,32 @@ export function SettingsPage() {
 
         {/* Local Profile (Not a cloud account) */}
         <section>
-          <h2 style={{ fontSize: 'var(--font-size-md)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
+          <h2
+            style={{
+              fontSize: 'var(--font-size-md)',
+              fontWeight: 600,
+              marginBottom: 'var(--space-2)',
+            }}
+          >
             {t.settings.localProfile}
           </h2>
-          <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)' }}>
+          <p
+            style={{
+              fontSize: 'var(--font-size-xs)',
+              color: 'var(--color-text-secondary)',
+              marginBottom: 'var(--space-4)',
+            }}
+          >
             Stored only on this device. No sign-in or cloud account required.
           </p>
-          <form onSubmit={(e) => void handleSaveProfile(e)} style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-end' }}>
+          <form
+            onSubmit={(e) => void handleSaveProfile(e)}
+            style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-end' }}
+          >
             <label style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 500 }}>{t.settings.displayName}</span>
+              <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 500 }}>
+                {t.settings.displayName}
+              </span>
               <input
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
@@ -91,10 +120,23 @@ export function SettingsPage() {
 
         {/* About & Storage Notice */}
         <section>
-          <h2 style={{ fontSize: 'var(--font-size-md)', fontWeight: 600, marginBottom: 'var(--space-3)' }}>
+          <h2
+            style={{
+              fontSize: 'var(--font-size-md)',
+              fontWeight: 600,
+              marginBottom: 'var(--space-3)',
+            }}
+          >
             About Quizora Studio
           </h2>
-          <dl style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', fontSize: 'var(--font-size-sm)' }}>
+          <dl
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-2)',
+              fontSize: 'var(--font-size-sm)',
+            }}
+          >
             <div style={{ display: 'flex', gap: 'var(--space-4)' }}>
               <dt style={{ color: 'var(--color-text-secondary)', minWidth: 140 }}>Version</dt>
               <dd>1.0.0</dd>
@@ -104,7 +146,14 @@ export function SettingsPage() {
               <dd>Local (IndexedDB via Dexie)</dd>
             </div>
           </dl>
-          <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-3)', lineHeight: 'var(--line-height-relaxed)' }}>
+          <p
+            style={{
+              fontSize: 'var(--font-size-sm)',
+              color: 'var(--color-text-secondary)',
+              marginTop: 'var(--space-3)',
+              lineHeight: 'var(--line-height-relaxed)',
+            }}
+          >
             {t.settings.storageNotice}
           </p>
         </section>

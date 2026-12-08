@@ -1,12 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, BookOpen, FileEdit, Sparkles } from 'lucide-react';
-import {
-  createNewQuiz,
-  saveQuiz,
-  getAllQuizzes,
-  getQuizCount,
-} from '../services/quiz-repository';
+import { createNewQuiz, saveQuiz, getAllQuizzes, getQuizCount } from '../services/quiz-repository';
 import type { QuizRecord } from '../services/database';
 import { QuizCard } from '../components/quiz/QuizCard';
 import styles from './DashboardPage.module.css';
@@ -80,9 +75,7 @@ export function DashboardPage() {
         <div className={styles.statCard}>
           <Sparkles size={20} className={styles.statIcon} />
           <span className={styles.statLabel}>Ready to Export</span>
-          <span className={styles.statValue}>
-            {loading ? '—' : counts.total - counts.drafts}
-          </span>
+          <span className={styles.statValue}>{loading ? '—' : counts.total - counts.drafts}</span>
         </div>
       </div>
 

@@ -29,10 +29,7 @@ export function calculatePoints(basePoints: number, context: ScoringContext): nu
     return basePoints;
   }
 
-  const timeRatio = Math.max(
-    0,
-    1 - context.responseTimeMs / context.timeLimitMs
-  );
+  const timeRatio = Math.max(0, 1 - context.responseTimeMs / context.timeLimitMs);
   const bonus = Math.round(basePoints * TIME_BONUS_MULTIPLIER * timeRatio);
   return basePoints + bonus;
 }
@@ -53,9 +50,7 @@ export function validateMultipleChoiceAnswer(
   scoringContext: ScoringContext
 ): AnswerValidationResult {
   const isCorrect = selectedAnswerId === question.correctAnswerId;
-  const pointsEarned = isCorrect
-    ? calculatePoints(question.points, scoringContext)
-    : 0;
+  const pointsEarned = isCorrect ? calculatePoints(question.points, scoringContext) : 0;
   return { isCorrect, pointsEarned, creditFraction: isCorrect ? 1 : 0 };
 }
 
@@ -65,9 +60,7 @@ export function validateTrueFalseAnswer(
   scoringContext: ScoringContext
 ): AnswerValidationResult {
   const isCorrect = selectedAnswer === question.correctAnswer;
-  const pointsEarned = isCorrect
-    ? calculatePoints(question.points, scoringContext)
-    : 0;
+  const pointsEarned = isCorrect ? calculatePoints(question.points, scoringContext) : 0;
   return { isCorrect, pointsEarned, creditFraction: isCorrect ? 1 : 0 };
 }
 
@@ -85,12 +78,11 @@ export function validateMultipleSelectAnswer(
 
   if (question.allowPartialCredit) {
     // Award proportional credit minus penalty for wrong selections
-    const rawFraction = Math.max(
-      0,
-      (correctlySelected - incorrectlySelected) / totalCorrect
-    );
+    const rawFraction = Math.max(0, (correctlySelected - incorrectlySelected) / totalCorrect);
     const creditFraction = Math.min(1, rawFraction);
-    const pointsEarned = Math.round(calculatePoints(question.points, scoringContext) * creditFraction);
+    const pointsEarned = Math.round(
+      calculatePoints(question.points, scoringContext) * creditFraction
+    );
     return {
       isCorrect: creditFraction === 1,
       pointsEarned,
@@ -98,8 +90,7 @@ export function validateMultipleSelectAnswer(
     };
   } else {
     // All-or-nothing
-    const isCorrect =
-      correctlySelected === totalCorrect && incorrectlySelected === 0;
+    const isCorrect = correctlySelected === totalCorrect && incorrectlySelected === 0;
     const pointsEarned = isCorrect ? calculatePoints(question.points, scoringContext) : 0;
     return { isCorrect, pointsEarned, creditFraction: isCorrect ? 1 : 0 };
   }

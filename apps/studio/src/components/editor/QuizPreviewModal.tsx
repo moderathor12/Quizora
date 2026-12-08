@@ -340,7 +340,9 @@ export function QuizPreviewModal({ quiz, open, onClose }: QuizPreviewModalProps)
                         padding: 16,
                         borderRadius: 10,
                         border: `2px solid ${borderColor}`,
-                        background: isSelected ? `${theme.tokens.primary}18` : theme.tokens.optionBackground,
+                        background: isSelected
+                          ? `${theme.tokens.primary}18`
+                          : theme.tokens.optionBackground,
                         color: theme.tokens.textPrimary,
                         textAlign: 'left',
                         fontSize: 16,
@@ -368,7 +370,9 @@ export function QuizPreviewModal({ quiz, open, onClose }: QuizPreviewModalProps)
                         padding: 18,
                         borderRadius: 10,
                         border: `2px solid ${isSelected ? theme.tokens.primary : theme.tokens.optionBorder}`,
-                        background: isSelected ? `${theme.tokens.primary}18` : theme.tokens.optionBackground,
+                        background: isSelected
+                          ? `${theme.tokens.primary}18`
+                          : theme.tokens.optionBackground,
                         color: theme.tokens.textPrimary,
                         fontSize: 18,
                         fontWeight: 600,
@@ -393,14 +397,18 @@ export function QuizPreviewModal({ quiz, open, onClose }: QuizPreviewModalProps)
                       disabled={revealed}
                       onClick={() =>
                         setSelectedIds((prev) =>
-                          prev.includes(opt.id) ? prev.filter((id) => id !== opt.id) : [...prev, opt.id]
+                          prev.includes(opt.id)
+                            ? prev.filter((id) => id !== opt.id)
+                            : [...prev, opt.id]
                         )
                       }
                       style={{
                         padding: 16,
                         borderRadius: 10,
                         border: `2px solid ${isSelected ? theme.tokens.primary : theme.tokens.optionBorder}`,
-                        background: isSelected ? `${theme.tokens.primary}18` : theme.tokens.optionBackground,
+                        background: isSelected
+                          ? `${theme.tokens.primary}18`
+                          : theme.tokens.optionBackground,
                         color: theme.tokens.textPrimary,
                         textAlign: 'left',
                         fontSize: 16,

@@ -241,7 +241,9 @@ export async function openQuizxByPath(path: string): Promise<OpenQuizxResult> {
         package: null,
         validation: {
           valid: false,
-          errors: [{ code: 'OPEN_FAILED', message: err instanceof Error ? err.message : String(err) }],
+          errors: [
+            { code: 'OPEN_FAILED', message: err instanceof Error ? err.message : String(err) },
+          ],
           warnings: [],
         },
         filePath: path,

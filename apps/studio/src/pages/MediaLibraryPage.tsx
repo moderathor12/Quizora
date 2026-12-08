@@ -96,19 +96,33 @@ export function MediaLibraryPage() {
                 }}
               >
                 {rec.type === 'image' && urls[rec.id] ? (
-                  <img src={urls[rec.id]} alt={rec.originalFilename} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img
+                    src={urls[rec.id]}
+                    alt={rec.originalFilename}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
                 ) : rec.type === 'audio' ? (
                   <Music size={36} style={{ color: 'var(--color-primary)', opacity: 0.6 }} />
                 ) : (
                   <Film size={36} style={{ color: 'var(--color-primary)', opacity: 0.6 }} />
                 )}
               </div>
-              <div style={{ padding: 'var(--space-3)', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div
+                style={{ padding: 'var(--space-3)', display: 'flex', alignItems: 'center', gap: 8 }}
+              >
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div className="truncate" style={{ fontSize: 'var(--font-size-sm)', fontWeight: 500 }}>
+                  <div
+                    className="truncate"
+                    style={{ fontSize: 'var(--font-size-sm)', fontWeight: 500 }}
+                  >
                     {rec.originalFilename}
                   </div>
-                  <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>
+                  <div
+                    style={{
+                      fontSize: 'var(--font-size-xs)',
+                      color: 'var(--color-text-secondary)',
+                    }}
+                  >
                     {rec.type.toUpperCase()} • {Math.round(rec.sizeBytes / 1024)} KB
                   </div>
                 </div>

@@ -7,13 +7,7 @@ import type { GameMode } from '@quizora/quiz-schema';
  * Illegal transitions are rejected by the engine.
  */
 export type GamePhase =
-  | 'idle'
-  | 'ready'
-  | 'question'
-  | 'answering'
-  | 'answer_reveal'
-  | 'leaderboard'
-  | 'results';
+  'idle' | 'ready' | 'question' | 'answering' | 'answer_reveal' | 'leaderboard' | 'results';
 
 // Legal transitions graph
 const VALID_TRANSITIONS: Record<GamePhase, GamePhase[]> = {

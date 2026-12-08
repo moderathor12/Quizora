@@ -26,8 +26,7 @@ export default function ModeSelectionScreen() {
   const [teamNames, setTeamNames] = useState<string[]>(['Team A', 'Team B']);
 
   const addPlayer = () => setPlayerNames((p) => [...p, `Player ${p.length + 1}`]);
-  const addTeam = () =>
-    setTeamNames((t) => [...t, `Team ${String.fromCharCode(65 + t.length)}`]);
+  const addTeam = () => setTeamNames((t) => [...t, `Team ${String.fromCharCode(65 + t.length)}`]);
   const updateName = (
     arr: string[],
     idx: number,
@@ -38,11 +37,7 @@ export default function ModeSelectionScreen() {
     next[idx] = val;
     setter(next);
   };
-  const removeName = (
-    arr: string[],
-    idx: number,
-    setter: Dispatch<SetStateAction<string[]>>
-  ) => {
+  const removeName = (arr: string[], idx: number, setter: Dispatch<SetStateAction<string[]>>) => {
     setter(arr.filter((_, i) => i !== idx));
   };
 

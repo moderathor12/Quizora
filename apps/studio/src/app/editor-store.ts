@@ -34,7 +34,10 @@ interface EditorActions {
   moveQuestion: (questionId: string, direction: 'up' | 'down') => void;
   reorderQuestions: (questionIds: string[]) => void;
   duplicateQuestion: (questionId: string) => void;
-  attachMediaAsset: (asset: MediaAsset, target: { kind: 'question'; questionId: string } | { kind: 'cover' }) => void;
+  attachMediaAsset: (
+    asset: MediaAsset,
+    target: { kind: 'question'; questionId: string } | { kind: 'cover' }
+  ) => void;
   detachMediaAsset: (target: { kind: 'question'; questionId: string } | { kind: 'cover' }) => void;
   selectQuestion: (questionId: string | null) => void;
   undo: () => void;
@@ -293,10 +296,9 @@ export const useEditorStore = create<EditorStore>()(
           past,
           future,
           isDirty: true,
-          selectedQuestionId:
-            previous.questions.some((q) => q.id === state.selectedQuestionId)
-              ? state.selectedQuestionId
-              : (previous.questions[0]?.id ?? null),
+          selectedQuestionId: previous.questions.some((q) => q.id === state.selectedQuestionId)
+            ? state.selectedQuestionId
+            : (previous.questions[0]?.id ?? null),
         };
       }),
 
@@ -311,10 +313,9 @@ export const useEditorStore = create<EditorStore>()(
           past,
           future,
           isDirty: true,
-          selectedQuestionId:
-            next.questions.some((q) => q.id === state.selectedQuestionId)
-              ? state.selectedQuestionId
-              : (next.questions[0]?.id ?? null),
+          selectedQuestionId: next.questions.some((q) => q.id === state.selectedQuestionId)
+            ? state.selectedQuestionId
+            : (next.questions[0]?.id ?? null),
         };
       }),
 

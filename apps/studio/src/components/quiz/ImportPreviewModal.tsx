@@ -74,16 +74,34 @@ export function ImportPreviewModal({
                 gap: 'var(--space-2)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-success)', fontWeight: 600, fontSize: 13 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  color: 'var(--color-success)',
+                  fontWeight: 600,
+                  fontSize: 13,
+                }}
+              >
                 <CheckCircle2 size={16} /> Package verified (v{pkg.manifest.formatVersion})
               </div>
               <h3 style={{ fontSize: 'var(--font-size-md)' }}>{pkg.quiz.title}</h3>
               {pkg.quiz.description && (
-                <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
+                <p
+                  style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}
+                >
                   {pkg.quiz.description}
                 </p>
               )}
-              <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', display: 'flex', gap: 16 }}>
+              <div
+                style={{
+                  fontSize: 'var(--font-size-xs)',
+                  color: 'var(--color-text-secondary)',
+                  display: 'flex',
+                  gap: 16,
+                }}
+              >
                 <span>Questions: {pkg.quiz.questions.length}</span>
                 <span>Media assets: {pkg.quiz.mediaAssets.length}</span>
                 {pkg.quiz.author && <span>Author: {pkg.quiz.author}</span>}
@@ -91,7 +109,15 @@ export function ImportPreviewModal({
             </div>
 
             {validation.warnings.length > 0 && (
-              <div style={{ padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--color-warning-bg)', color: 'var(--color-warning)', fontSize: 13 }}>
+              <div
+                style={{
+                  padding: 'var(--space-3)',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--color-warning-bg)',
+                  color: 'var(--color-warning)',
+                  fontSize: 13,
+                }}
+              >
                 {validation.warnings.map((w, i) => (
                   <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <AlertTriangle size={14} /> {w.message}
@@ -111,7 +137,15 @@ export function ImportPreviewModal({
           </>
         ) : (
           <>
-            <div style={{ padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--color-error-bg)', color: 'var(--color-error)', fontSize: 13 }}>
+            <div
+              style={{
+                padding: 'var(--space-3)',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--color-error-bg)',
+                color: 'var(--color-error)',
+                fontSize: 13,
+              }}
+            >
               {validation.errors.map((err, idx) => (
                 <div key={idx}>{err.message}</div>
               ))}

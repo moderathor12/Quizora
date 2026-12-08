@@ -59,9 +59,7 @@ export async function saveQuiz(quiz: Quiz, isDraft = true): Promise<void> {
     }
     const readiness = checkQuizReadiness(quiz);
     if (!readiness.valid) {
-      throw new Error(
-        `Quiz is not ready: ${readiness.errors.map((e) => e.message).join(', ')}`
-      );
+      throw new Error(`Quiz is not ready: ${readiness.errors.map((e) => e.message).join(', ')}`);
     }
   } else if (!quiz.id) {
     throw new Error('Quiz ID is required');
@@ -250,8 +248,7 @@ export async function saveImportedPackage(pkg: QuizxPackage): Promise<Quiz> {
     };
 
     for (const asset of targetQuiz.mediaAssets) {
-      const bytes =
-        pkg.assets.get(asset.path) ?? pkg.assets.get(`assets/${asset.path}`);
+      const bytes = pkg.assets.get(asset.path) ?? pkg.assets.get(`assets/${asset.path}`);
       if (bytes) {
         await storeImportedMediaAsset(targetQuiz.id, asset, bytes);
       }
@@ -272,10 +269,7 @@ function remapMediaId(
   return mediaIdMap?.get(mediaId) ?? mediaId;
 }
 
-function remapQuestionMediaIds(
-  question: Question,
-  mediaIdMap: Map<string, string>
-): Question {
+function remapQuestionMediaIds(question: Question, mediaIdMap: Map<string, string>): Question {
   if (mediaIdMap.size === 0) return question;
   const remappedMediaId = remapMediaId(question.mediaId, mediaIdMap);
 
@@ -357,9 +351,7 @@ export function cloneQuestionWithFreshIds(
         id: newId,
         mediaId: remappedMediaId,
         options,
-        correctAnswerIds: question.correctAnswerIds.map(
-          (id) => optionIdMap.get(id) ?? id
-        ),
+        correctAnswerIds: question.correctAnswerIds.map((id) => optionIdMap.get(id) ?? id),
       };
     }
     case 'matching_pairs':

@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { QUIZ_THEMES, QUIZ_THEME_LIST, getQuizTheme, getTranslations, TRANSLATIONS } from '../src/index';
+import {
+  QUIZ_THEMES,
+  QUIZ_THEME_LIST,
+  getQuizTheme,
+  getTranslations,
+  TRANSLATIONS,
+} from '../src/index';
 
 describe('shared-types themes', () => {
   it('defines all 5 built-in themes with complete tokens', () => {

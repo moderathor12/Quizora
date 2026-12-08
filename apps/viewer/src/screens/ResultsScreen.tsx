@@ -16,9 +16,7 @@ export default function ResultsScreen() {
 
   if (!sessionResults) return null;
 
-  const sorted = [...sessionResults.participantResults].sort(
-    (a, b) => b.totalScore - a.totalScore
-  );
+  const sorted = [...sessionResults.participantResults].sort((a, b) => b.totalScore - a.totalScore);
   const quizTitle = sessionResults.quizTitle;
 
   return (
@@ -35,9 +33,7 @@ export default function ResultsScreen() {
               key={pr.participant.id}
               className={`${styles.podiumSlot} ${i === 0 ? styles.podiumFirst : ''}`}
             >
-              <div className={styles.podiumMedal}>
-                {i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'}
-              </div>
+              <div className={styles.podiumMedal}>{i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'}</div>
               <div className={styles.podiumName}>{pr.participant.name}</div>
               <div className={styles.podiumScore}>{pr.totalScore} pts</div>
               <div className={styles.podiumAcc}>{pr.accuracyPercent}%</div>

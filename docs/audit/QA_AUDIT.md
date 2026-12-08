@@ -12,24 +12,25 @@ Quizora has a clean monorepo test layout with Vitest configured across 6 of 7 Ty
 
 ### Observed Test Execution Results (2026-12-08)
 
-| Suite / Command | Scope | Result | Exact Observed Output |
-| :--- | :--- | :--- | :--- |
-| `pnpm test` | Root script (`pnpm -r test`) | **FAILED** (env) | `'pnpm' is not recognized as an internal or external command` (requires `corepack pnpm` when `pnpm` is not globally on `PATH`) |
-| `corepack pnpm -r test` | `@quizora/quiz-schema` | **PASSED** | `1 test file, 11 passed (11)` — Duration `1.19s` (`tests 19ms`) |
-| `corepack pnpm -r test` | `@quizora/shared-types` | **PASSED** | `1 test file, 2 passed (2)` — Duration `1.79s` (`tests 9ms`) |
-| `corepack pnpm -r test` | `@quizora/game-core` | **PASSED** | `1 test file, 5 passed (5)` — Duration `2.25s` (`tests 12ms`) |
-| `corepack pnpm -r test` | `@quizora/quizx-core` | **PASSED** | `1 test file, 5 passed (5)` — Duration `2.61s` (`tests 76ms`) |
-| `corepack pnpm -r test` | `@quizora/viewer` | **PASSED** | `1 test file, 2 passed (2)` — Duration `10.69s` (`tests 231ms`) |
-| `corepack pnpm -r test` | `@quizora/studio` | **PASSED** | `1 test file, 3 passed (3)` — Duration `11.04s` (`tests 335ms`); emitted React Router v7 future-flag warnings on `stderr` |
-| `corepack pnpm -r test` | `@quizora/ui` | **SKIPPED** | No `test` script in `packages/ui/package.json` (`Scope: 7 of 8 workspace projects`) |
-| `npx playwright test` | `tests/e2e/studio-to-viewer.spec.ts` | **PASSED** | `1 passed (19.6s)` (test runtime `8.6s`) against prebuilt `apps/studio/dist` (`:4173`) and `apps/viewer/dist` (`:4174`) |
-| `cargo test` | `apps/viewer/src-tauri` (`db.rs`, `quizx.rs`) | **NOT RUN** | `cargo` is not installed in this environment (`cargo : The term 'cargo' is not recognized`); 4 tests (`test_initialize_db_in_memory`, `test_is_safe_path`, `test_sha256_hex`, `test_rejects_missing_file`) could not be executed locally |
+| Suite / Command         | Scope                                         | Result           | Exact Observed Output                                                                                                                                                                                                                    |
+| :---------------------- | :-------------------------------------------- | :--------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm test`             | Root script (`pnpm -r test`)                  | **FAILED** (env) | `'pnpm' is not recognized as an internal or external command` (requires `corepack pnpm` when `pnpm` is not globally on `PATH`)                                                                                                           |
+| `corepack pnpm -r test` | `@quizora/quiz-schema`                        | **PASSED**       | `1 test file, 11 passed (11)` — Duration `1.19s` (`tests 19ms`)                                                                                                                                                                          |
+| `corepack pnpm -r test` | `@quizora/shared-types`                       | **PASSED**       | `1 test file, 2 passed (2)` — Duration `1.79s` (`tests 9ms`)                                                                                                                                                                             |
+| `corepack pnpm -r test` | `@quizora/game-core`                          | **PASSED**       | `1 test file, 5 passed (5)` — Duration `2.25s` (`tests 12ms`)                                                                                                                                                                            |
+| `corepack pnpm -r test` | `@quizora/quizx-core`                         | **PASSED**       | `1 test file, 5 passed (5)` — Duration `2.61s` (`tests 76ms`)                                                                                                                                                                            |
+| `corepack pnpm -r test` | `@quizora/viewer`                             | **PASSED**       | `1 test file, 2 passed (2)` — Duration `10.69s` (`tests 231ms`)                                                                                                                                                                          |
+| `corepack pnpm -r test` | `@quizora/studio`                             | **PASSED**       | `1 test file, 3 passed (3)` — Duration `11.04s` (`tests 335ms`); emitted React Router v7 future-flag warnings on `stderr`                                                                                                                |
+| `corepack pnpm -r test` | `@quizora/ui`                                 | **SKIPPED**      | No `test` script in `packages/ui/package.json` (`Scope: 7 of 8 workspace projects`)                                                                                                                                                      |
+| `npx playwright test`   | `tests/e2e/studio-to-viewer.spec.ts`          | **PASSED**       | `1 passed (19.6s)` (test runtime `8.6s`) against prebuilt `apps/studio/dist` (`:4173`) and `apps/viewer/dist` (`:4174`)                                                                                                                  |
+| `cargo test`            | `apps/viewer/src-tauri` (`db.rs`, `quizx.rs`) | **NOT RUN**      | `cargo` is not installed in this environment (`cargo : The term 'cargo' is not recognized`); 4 tests (`test_initialize_db_in_memory`, `test_is_safe_path`, `test_sha256_hex`, `test_rejects_missing_file`) could not be executed locally |
 
 ---
 
 ## 2. Detailed QA Findings
 
 ### QA-01 — CI Swallows Rust Test Failures, Skips Lint, and Omits Playwright E2E
+
 - **Severity:** Critical
 - **Evidence:**
   - `.github/workflows/ci.yml` (`verify-ts` job lines 10–28, `verify-rust` job lines 29–37)
@@ -49,6 +50,7 @@ Quizora has a clean monorepo test layout with Vitest configured across 6 of 7 Ty
 ---
 
 ### QA-02 — Insufficient Malformed & Hostile `.quizx` Security/Fuzz Test Coverage
+
 - **Severity:** High
 - **Evidence:**
   - `packages/quizx-core/src/package-io.test.ts` (lines 84–156: only 5 tests)
@@ -72,6 +74,7 @@ Quizora has a clean monorepo test layout with Vitest configured across 6 of 7 Ty
 ---
 
 ### QA-03 — No Cross-Application Interoperability Tests Between Rust (`quizx.rs`) and TypeScript (`quizx-core`), or Tauri IPC (`viewer-bridge.ts`)
+
 - **Severity:** High
 - **Evidence:**
   - `apps/viewer/src/services/viewer-bridge.ts` (`openQuizxByPath`, `saveSessionResults`, `getSessionHistory`, lines 100–308)
@@ -92,6 +95,7 @@ Quizora has a clean monorepo test layout with Vitest configured across 6 of 7 Ty
 ---
 
 ### QA-04 — Minimal UI & Component Regression Coverage Across Studio, Viewer, and `@quizora/ui`
+
 - **Severity:** High
 - **Evidence:**
   - `packages/ui/package.json` (no `test` script; 0 tests for `ConfirmDialog.tsx`, `QuizoraLogo.tsx`)
@@ -110,6 +114,7 @@ Quizora has a clean monorepo test layout with Vitest configured across 6 of 7 Ty
 ---
 
 ### QA-05 — Playwright E2E Suite Covers Only One Happy-Path Scenario
+
 - **Severity:** High
 - **Evidence:**
   - `tests/e2e/studio-to-viewer.spec.ts` (lines 8–97: 1 test covering `multiple_choice` + 1x1 PNG in `individual` mode)
@@ -133,6 +138,7 @@ Quizora has a clean monorepo test layout with Vitest configured across 6 of 7 Ty
 ---
 
 ### QA-06 — Flaky & Non-Deterministic Patterns in Test Setup and Config
+
 - **Severity:** Medium
 - **Evidence:**
   - `apps/viewer/src/viewer.test.tsx` (line 210: `await new Promise((r) => setTimeout(r, 20));`)
@@ -154,6 +160,7 @@ Quizora has a clean monorepo test layout with Vitest configured across 6 of 7 Ty
 ---
 
 ### QA-07 — Missing Edge-Case Unit Tests in `@quizora/game-core` and `@quizora/quiz-schema`
+
 - **Severity:** Medium
 - **Evidence:**
   - `packages/game-core/src/game-core.test.ts` (lines 52–205)
@@ -172,6 +179,7 @@ Quizora has a clean monorepo test layout with Vitest configured across 6 of 7 Ty
 ---
 
 ### QA-08 — Zero Performance, Load, or Memory-Budget Test Coverage
+
 - **Severity:** Medium
 - **Evidence:**
   - `packages/quizx-core/src/package-io.ts` (lines 282–319: reads all assets into `Map<string, Uint8Array>` in memory)
@@ -192,6 +200,7 @@ Quizora has a clean monorepo test layout with Vitest configured across 6 of 7 Ty
 ---
 
 ### QA-09 — No Coverage Reporting or Threshold Enforcement
+
 - **Severity:** Low
 - **Evidence:**
   - `apps/studio/vite.config.ts`, `apps/viewer/vite.config.ts`, and `packages/*/package.json` (no `coverage` configuration or `@vitest/coverage-v8` dependency)
@@ -208,6 +217,7 @@ Quizora has a clean monorepo test layout with Vitest configured across 6 of 7 Ty
 ## 3. Recommended Acceptance Criteria
 
 ### A. Pull Request (PR) Gate (Mandatory on every PR)
+
 1. **Typecheck & Lint:** `corepack pnpm typecheck` and `corepack pnpm lint` pass with 0 errors and 0 warnings (`--max-warnings 0`).
 2. **Unit & Integration Tests:** `corepack pnpm -r test` passes 100% across all workspace packages (including `@quizora/ui`).
 3. **Rust Core Tests:** `cargo test --no-default-features` in `apps/viewer/src-tauri` passes 100% with **no** `|| cargo check` fallback.
@@ -215,6 +225,7 @@ Quizora has a clean monorepo test layout with Vitest configured across 6 of 7 Ty
 5. **E2E Smoke:** `corepack pnpm test:e2e` passes in headless Chromium against fresh `dist/` builds.
 
 ### B. Release / Pre-Merge Acceptance Criteria
+
 1. **Coverage Floors:**
    - `packages/quizx-core`, `packages/game-core`, `packages/quiz-schema`: **>= 85%** line and branch coverage.
    - `apps/studio` services (`quiz-repository.ts`, `media-service.ts`, `editor-store.ts`) & `apps/viewer` (`game-store.ts`, `viewer-bridge.ts`): **>= 80%** line coverage.

@@ -11,6 +11,7 @@
 Quizora has a clean, promising foundation: a crisp `QuizoraLogo` mark, a well-structured token file in Studio (`apps/studio/src/styles/tokens.css`), 5 data-driven quiz themes in `@quizora/shared-types`, and focused authoring/gameplay flows. However, **Studio and Viewer have diverged** in tokens, iconography, and theme support, and several **accessibility, contrast, mobile responsiveness, and classroom projector readability** gaps reduce usability in real-world teaching environments.
 
 Key takeaways:
+
 1. **Viewer does not apply quiz themes (`quiz.settings.theme`)**, breaking parity with Studio Preview and `docs/DESIGN-SYSTEM.md`.
 2. **Design tokens are duplicated and out of sync** between Studio and Viewer, and `@quizora/ui` still hardcodes hex colors.
 3. **WCAG AA contrast failures** occur in warning banners, draft badges, and light text on dark/green theme primary colors (`midnight`, `neon`, `classroom`).
@@ -22,9 +23,10 @@ Key takeaways:
 ## Detailed Findings
 
 ### 1. Viewer Ignores Data-Driven Quiz Themes (`quiz.settings.theme`)
+
 - **Severity:** Critical
 - **Evidence:**
-  - `docs/DESIGN-SYSTEM.md` (lines 22–25): *"Studio Preview and Viewer share 5 built-in themes defined in `@quizora/shared-types`: `classic_blue`, `midnight`, `minimal_light`, `neon`, and `classroom`."*
+  - `docs/DESIGN-SYSTEM.md` (lines 22–25): _"Studio Preview and Viewer share 5 built-in themes defined in `@quizora/shared-types`: `classic_blue`, `midnight`, `minimal_light`, `neon`, and `classroom`."_
   - `packages/shared-types/src/themes.ts`: defines `QUIZ_THEMES` and `getQuizTheme`.
   - `apps/studio/src/components/editor/QuizSettingsPanel.tsx` & `apps/studio/src/components/editor/QuizPreviewModal.tsx` (line 31): Studio lets authors select a theme and previews it via `getQuizTheme(quiz.settings.theme?.id)`.
   - `apps/viewer/src`: zero references to `getQuizTheme` or `quiz.settings.theme` across all files.
@@ -37,6 +39,7 @@ Key takeaways:
 ---
 
 ### 2. Design Token Drift & Hardcoded Colors Across Packages
+
 - **Severity:** High
 - **Evidence:**
   - `apps/studio/src/styles/tokens.css` vs. `apps/viewer/src/styles/tokens.css`:
@@ -57,6 +60,7 @@ Key takeaways:
 ---
 
 ### 3. WCAG AA Color Contrast Failures
+
 - **Severity:** High
 - **Evidence:**
   - `apps/studio/src/components/quiz/QuizCard.module.css` (lines 91–95): `.statusDraft` uses `color: var(--color-warning)` (`#f59e0b`) on `background: var(--color-warning-bg)` (`#fffbeb`) -> **~2.1:1** contrast ratio (fails WCAG AA 4.5:1).
@@ -77,6 +81,7 @@ Key takeaways:
 ---
 
 ### 4. Classroom Projector Readability & Presentation Ergonomics (Viewer)
+
 - **Severity:** High
 - **Evidence:**
   - `apps/viewer/src/screens/GameplayScreen.module.css` (lines 114, 127–138, 196–205): `.content` is capped at `max-width: 720px`, `.questionText` is `1.35rem` (~21.6px), `.optionBtn` is `1rem` (16px), and `.timerLabel` is `1.5rem` (24px).
@@ -94,12 +99,15 @@ Key takeaways:
 ---
 
 ### 5. Studio Mobile Navigation Dead-End (`<= 768px`)
+
 - **Severity:** High
 - **Evidence:**
   - `apps/studio/src/components/layout/AppLayout.module.css` (lines 33–37):
     ```css
     @media (max-width: 768px) {
-      .sidebar { display: none; }
+      .sidebar {
+        display: none;
+      }
     }
     ```
   - `apps/studio/src/components/layout/AppLayout.tsx`: renders only `<aside className={styles.sidebar}>` and `<main>`; no mobile top bar, hamburger toggle, drawer, or bottom navigation exists.
@@ -112,6 +120,7 @@ Key takeaways:
 ---
 
 ### 6. Inaccessible Modals & Native `window.confirm` / `alert` Usage
+
 - **Severity:** High
 - **Evidence:**
   - `packages/ui/src/ConfirmDialog.tsx`: lacks `Escape` key handling, focus trap, initial focus on open, focus restoration on close, and `aria-describedby` for the message `<p>`.
@@ -131,6 +140,7 @@ Key takeaways:
 ---
 
 ### 7. Invalid Nested Interactive Elements, Missing ARIA Semantics, & Small Hit Targets
+
 - **Severity:** Medium
 - **Evidence:**
   - `apps/studio/src/components/quiz/QuizCard.tsx` (lines 79–107): `<div role="button" tabIndex={0}>` wraps `<button className={styles.menuButton}>`; `onKeyDown` only checks `e.key === 'Enter'` (missing `' '`).
@@ -157,6 +167,7 @@ Key takeaways:
 ---
 
 ### 8. Studio vs. Viewer Visual & Iconography Inconsistency + `user-select: none`
+
 - **Severity:** Medium
 - **Evidence:**
   - Studio uses `lucide-react` vector icons consistently (`Sidebar.tsx`, `EditorLayout.tsx`, `QuizCard.tsx`, `QuestionLibraryPage.tsx`, `MediaLibraryPage.tsx`).
@@ -173,6 +184,7 @@ Key takeaways:
 ---
 
 ### 9. Confusing Authoring & Gameplay Workflows
+
 - **Severity:** Medium
 - **Evidence:**
   - `apps/studio/src/pages/MyQuizzesPage.tsx` (lines 25, 222–241): toggling `viewMode` to `'list'` changes the container to `flexDirection: 'column'`, but still renders the full `QuizCard` with its `100px` gradient cover banner (`QuizCard.module.css` line 21), making "List view" a wide stack of tall cards.
@@ -191,6 +203,7 @@ Key takeaways:
 ---
 
 ### 10. Responsive Overflow in Results Table & Inline Style Proliferation
+
 - **Severity:** Low
 - **Evidence:**
   - `apps/viewer/src/screens/ResultsScreen.module.css` (lines 140–147): `.tableHeader` and `.tableRow` use `grid-template-columns: 2rem 1fr repeat(auto-fill, minmax(60px, 1fr))` without `min-width` on the inner grid rows or a matching column count (`sorted.length`), which can cause column misalignment or cramped `1fr` question text on mobile when there are 4+ participants.

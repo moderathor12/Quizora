@@ -48,8 +48,7 @@ export function QuestionLibraryPage() {
     if (search.trim()) {
       const q = search.toLowerCase();
       return (
-        entry.question.text.toLowerCase().includes(q) ||
-        entry.quizTitle.toLowerCase().includes(q)
+        entry.question.text.toLowerCase().includes(q) || entry.quizTitle.toLowerCase().includes(q)
       );
     }
     return true;
@@ -64,16 +63,34 @@ export function QuestionLibraryPage() {
   return (
     <div style={{ maxWidth: 1100, margin: '0 auto' }}>
       <div style={{ marginBottom: 'var(--space-6)' }}>
-        <h1 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 700 }}>{t.nav.questionLibrary}</h1>
+        <h1 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 700 }}>
+          {t.nav.questionLibrary}
+        </h1>
         <p style={{ color: 'var(--color-text-secondary)', marginTop: 4 }}>
           Reuse questions across your local quizzes.
         </p>
       </div>
 
       {/* Filters */}
-      <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap', marginBottom: 'var(--space-5)' }}>
+      <div
+        style={{
+          display: 'flex',
+          gap: 'var(--space-3)',
+          flexWrap: 'wrap',
+          marginBottom: 'var(--space-5)',
+        }}
+      >
         <div style={{ flex: 1, minWidth: 220, position: 'relative' }}>
-          <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-tertiary)' }} />
+          <Search
+            size={16}
+            style={{
+              position: 'absolute',
+              left: 12,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--color-text-tertiary)',
+            }}
+          />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -153,7 +170,13 @@ export function QuestionLibraryPage() {
               }}
             >
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 4 }}>
+                <div
+                  style={{
+                    fontSize: 'var(--font-size-xs)',
+                    color: 'var(--color-text-secondary)',
+                    marginBottom: 4,
+                  }}
+                >
                   <span style={{ color: 'var(--color-primary)', fontWeight: 600 }}>
                     {t.questionTypes[entry.question.type]}
                   </span>{' '}

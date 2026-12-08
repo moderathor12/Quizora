@@ -11,6 +11,7 @@
 `@quizora/game-core` provides pure helper functions for state transition checking (`isValidTransition`), timer math (`createTimer`, `tickTimer`, `isTimerExpired`), answer validation & scoring (`calculatePoints`, `validateAnswer`), and result aggregation (`calculateResults`, `getLeaderboard`, `resultsToCSV`). However, the actual runtime state machine lives in `apps/viewer/src/game-engine/game-store.ts` (`useGameStore`), and Studio preview (`apps/studio/src/components/editor/QuizPreviewModal.tsx`) implements its own independent preview loop calling only `validateAnswer`.
 
 Key systemic gaps identified:
+
 1. **State Machine Contract Bypass:** `useGameStore` never enforces `isValidTransition` on most transitions and transitions directly from `question` to `answer_reveal` (which is illegal in `VALID_TRANSITIONS`).
 2. **Validation & Scoring Edge Cases:** `validateAnswer` defaults missing `true_false` submissions to `'false'` (grading empty submissions as correct when `correctAnswer === 'false'`); `calculatePoints` lacks an upper clamp on `timeRatio` for negative `responseTimeMs`; `multiple_select` and `matching_pairs` divide by zero (`NaN`) if `correctAnswerIds`/`pairs` are empty.
 3. **Shuffled Answers & Duplicate Matching Rights:** `quiz.settings.shuffleAnswers` is completely unimplemented for `multiple_choice`, `image_question`, and `multiple_select`. `MatchingInput` tracks used right-side values by string rather than pair/option identity, breaking questions with duplicate right-side values.
@@ -22,6 +23,7 @@ Key systemic gaps identified:
 ## 1. Unit Test Execution Results
 
 Executed `npm test` (`vitest run`) in `packages/game-core`:
+
 - **Command:** `Set-Location packages/game-core; npm test`
 - **Status:** Passed (exit code 0)
 - **Files:** `1 passed (1)` — `packages/game-core/src/game-core.test.ts`
@@ -41,6 +43,7 @@ Executed `npm test` (`vitest run`) in `packages/game-core`:
 ## 2. Audit Findings
 
 ### GE-01: State Machine Transitions Bypassed & `question -> answer_reveal` Violates `VALID_TRANSITIONS`
+
 - **Evidence:**
   - `packages/game-core/src/game-state.ts`: `GamePhase`, `VALID_TRANSITIONS` (lines 19–27), `isValidTransition` (lines 29–31)
   - `apps/viewer/src/game-engine/game-store.ts`: `loadPackage`, `unloadPackage`, `startSession`, `beginAnswering`, `submitAnswer`, `nextQuestion`, `jumpToQuestionSelfPaced`, `finishGame`, `resetToIdle`
@@ -59,6 +62,7 @@ Executed `npm test` (`vitest run`) in `packages/game-core`:
 ---
 
 ### GE-02: Missing `true_false` Submission Defaults to `'false'` and Can Score as Correct
+
 - **Evidence:**
   - `packages/game-core/src/scoring.ts`: `validateAnswer` (lines 178–183), `validateTrueFalseAnswer` (lines 62–72)
 - **Description:**
@@ -84,15 +88,13 @@ Executed `npm test` (`vitest run`) in `packages/game-core`:
 ---
 
 ### GE-03: Unclamped Negative `responseTimeMs` and Unchecked `basePoints` in `calculatePoints`
+
 - **Evidence:**
   - `packages/game-core/src/scoring.ts`: `calculatePoints` (lines 27–38)
 - **Description:**
   `calculatePoints` computes:
   ```ts
-  const timeRatio = Math.max(
-    0,
-    1 - context.responseTimeMs / context.timeLimitMs
-  );
+  const timeRatio = Math.max(0, 1 - context.responseTimeMs / context.timeLimitMs);
   ```
   There is no upper bound (`Math.min(1, ...)`) on `timeRatio`. If `responseTimeMs < 0` (due to clock skew, negative input, or `nowMs < startedAt`), `timeRatio > 1`, awarding more than the 50% maximum time bonus. Additionally, negative, `NaN`, or `Infinity` values for `basePoints`, `responseTimeMs`, or `timeLimitMs` are not sanitized, and there is no maximum score cap.
 - **Impact:**
@@ -107,6 +109,7 @@ Executed `npm test` (`vitest run`) in `packages/game-core`:
 ---
 
 ### GE-04: Division by Zero (`NaN`) in `validateMultipleSelectAnswer` and `validateMatchingPairsAnswer`
+
 - **Evidence:**
   - `packages/game-core/src/scoring.ts`: `validateMultipleSelectAnswer` (lines 84–98), `validateMatchingPairsAnswer` (lines 136–150)
 - **Description:**
@@ -125,6 +128,7 @@ Executed `npm test` (`vitest run`) in `packages/game-core`:
 ---
 
 ### GE-05: Partial Credit Displayed as "❌ Incorrect" and Counted as Incorrect in Results
+
 - **Evidence:**
   - `packages/game-core/src/scoring.ts`: `validateMultipleSelectAnswer` (lines 86–98), `validateMatchingPairsAnswer` (lines 130–151)
   - `packages/game-core/src/results.ts`: `calculateResults` (lines 33–39)
@@ -144,6 +148,7 @@ Executed `npm test` (`vitest run`) in `packages/game-core`:
 ---
 
 ### GE-06: `quiz.settings.shuffleAnswers` Is Ignored; `MatchingInput` Breaks on Duplicate Right-Side Values
+
 - **Evidence:**
   - `packages/quiz-schema/src/quiz.schema.ts`: `QuizSettingsSchema.shuffleAnswers` (line 184)
   - `apps/viewer/src/game-engine/game-store.ts`: `startSession` (lines 119–121, only handles `shuffleQuestions`)
@@ -165,6 +170,7 @@ Executed `npm test` (`vitest run`) in `packages/game-core`:
 ---
 
 ### GE-07: Multi-Player / Team Modes Rotate Per Question Instead of Per Participant; No Team Score Aggregation
+
 - **Evidence:**
   - `apps/viewer/src/game-engine/game-store.ts`: `nextQuestion` (lines 258–286), `submitAnswer` (lines 164, 197–199)
   - `packages/game-core/src/game-state.ts`: `Participant` (lines 35–42)
@@ -186,6 +192,7 @@ Executed `npm test` (`vitest run`) in `packages/game-core`:
 ---
 
 ### GE-08: Self-Paced Navigation Unexposed in UI & Allows Duplicate Submissions
+
 - **Evidence:**
   - `apps/viewer/src/game-engine/game-store.ts`: `jumpToQuestionSelfPaced` (lines 288–303), `submitAnswer` (lines 158–213)
   - `apps/viewer/src/screens/GameplayScreen.tsx`: no UI controls call `jumpToQuestionSelfPaced`
@@ -206,6 +213,7 @@ Executed `npm test` (`vitest run`) in `packages/game-core`:
 ---
 
 ### GE-09: Leaderboard & Results Screens Ignore Tie-Aware `rank` from `calculateResults`
+
 - **Evidence:**
   - `packages/game-core/src/results.ts`: `calculateResults` (lines 53–60), `getLeaderboard` (lines 71–73)
   - `apps/viewer/src/screens/LeaderboardScreen.tsx`: lines 6, 17–21
@@ -227,6 +235,7 @@ Executed `npm test` (`vitest run`) in `packages/game-core`:
 ---
 
 ### GE-10: Timer Expiration & Background Drift Discrepancies (Studio Preview vs Viewer)
+
 - **Evidence:**
   - `packages/game-core/src/game-state.ts`: `createTimer`, `tickTimer`, `isTimerExpired` (lines 87–104)
   - `apps/viewer/src/game-engine/game-store.ts`: `tick` (lines 215–232), `togglePause` (lines 234–249)
@@ -251,6 +260,7 @@ Executed `npm test` (`vitest run`) in `packages/game-core`:
 ---
 
 ### GE-11: Empty Quiz (`0` Questions) & `finishGame` Double-Save Race Condition
+
 - **Evidence:**
   - `apps/viewer/src/game-engine/game-store.ts`: `startSession` (lines 114–149), `finishGame` (lines 305–327)
   - `apps/viewer/src/screens/GameplayScreen.tsx`: line 93 (`if (!question) return null;`)
@@ -270,6 +280,7 @@ Executed `npm test` (`vitest run`) in `packages/game-core`:
 ---
 
 ### GE-12: `FIBInput` Trims Input Regardless of `normalizeWhitespace: false`
+
 - **Evidence:**
   - `apps/viewer/src/screens/GameplayScreen.tsx`: `FIBInput` (lines 319, 325)
   - `packages/game-core/src/scoring.ts`: `validateFillInTheBlankAnswer` (lines 108–128)
@@ -288,17 +299,17 @@ Executed `npm test` (`vitest run`) in `packages/game-core`:
 
 ## 3. Summary Checklist by Audit Area
 
-| Area | Status | Notes |
-| --- | --- | --- |
-| State machine transitions | **Issues Found** | `GE-01` (`VALID_TRANSITIONS` bypassed; `question -> answer_reveal` illegal) |
-| Deterministic scoring & time bonuses | **Issues Found** | `GE-03` (unclamped negative `responseTimeMs`; no `basePoints` sanitization) |
-| Multiple Choice & Image Question | **Issues Found** | `GE-06` (`shuffleAnswers` ignored); no `image_question` unit test |
-| True / False | **Issues Found** | `GE-02` (missing submission defaults to `'false'`) |
-| Multiple Select | **Issues Found** | `GE-04` (`0/0` NaN), `GE-05` (partial credit UI), `GE-06` (`shuffleAnswers`) |
-| Fill in the Blank | **Minor Issue** | `GE-12` (`FIBInput` pre-trims regardless of `normalizeWhitespace`) |
-| Matching Pairs | **Issues Found** | `GE-04` (`0/0` NaN), `GE-05` (partial credit UI), `GE-06` (duplicate `right` values break UI) |
-| Individual / Team / Self-paced modes | **Issues Found** | `GE-07` (round-robin per question; no team aggregation), `GE-08` (self-paced nav unexposed) |
-| Timer expiration & 0s timers | **Issues Found** | `GE-10` (Preview no auto-timeout; RAF background freeze; `isTimerExpired(0) === true`) |
-| Duplicate answer submissions | **Issues Found** | `GE-08` (no `(participantId, questionId)` dedup in `submitAnswer`/`calculateResults`) |
-| Leaderboard calculations | **Issues Found** | `GE-09` (`getLeaderboard` unused/unranked; UI ignores `pr.rank` on ties) |
-| Session completion | **Issues Found** | `GE-11` (0-question blank screen; `finishGame` double-save race) |
+| Area                                 | Status           | Notes                                                                                         |
+| ------------------------------------ | ---------------- | --------------------------------------------------------------------------------------------- |
+| State machine transitions            | **Issues Found** | `GE-01` (`VALID_TRANSITIONS` bypassed; `question -> answer_reveal` illegal)                   |
+| Deterministic scoring & time bonuses | **Issues Found** | `GE-03` (unclamped negative `responseTimeMs`; no `basePoints` sanitization)                   |
+| Multiple Choice & Image Question     | **Issues Found** | `GE-06` (`shuffleAnswers` ignored); no `image_question` unit test                             |
+| True / False                         | **Issues Found** | `GE-02` (missing submission defaults to `'false'`)                                            |
+| Multiple Select                      | **Issues Found** | `GE-04` (`0/0` NaN), `GE-05` (partial credit UI), `GE-06` (`shuffleAnswers`)                  |
+| Fill in the Blank                    | **Minor Issue**  | `GE-12` (`FIBInput` pre-trims regardless of `normalizeWhitespace`)                            |
+| Matching Pairs                       | **Issues Found** | `GE-04` (`0/0` NaN), `GE-05` (partial credit UI), `GE-06` (duplicate `right` values break UI) |
+| Individual / Team / Self-paced modes | **Issues Found** | `GE-07` (round-robin per question; no team aggregation), `GE-08` (self-paced nav unexposed)   |
+| Timer expiration & 0s timers         | **Issues Found** | `GE-10` (Preview no auto-timeout; RAF background freeze; `isTimerExpired(0) === true`)        |
+| Duplicate answer submissions         | **Issues Found** | `GE-08` (no `(participantId, questionId)` dedup in `submitAnswer`/`calculateResults`)         |
+| Leaderboard calculations             | **Issues Found** | `GE-09` (`getLeaderboard` unused/unranked; UI ignores `pr.rank` on ties)                      |
+| Session completion                   | **Issues Found** | `GE-11` (0-question blank screen; `finishGame` double-save race)                              |

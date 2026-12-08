@@ -92,22 +92,28 @@ export function MediaUploader({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 500, color: 'var(--color-text-primary)' }}>
+        <span
+          style={{
+            fontSize: 'var(--font-size-sm)',
+            fontWeight: 500,
+            color: 'var(--color-text-primary)',
+          }}
+        >
           {label} {required && <span style={{ color: 'var(--color-error)' }}>*</span>}
         </span>
         {mediaId && (
           <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              style={actionBtnStyle}
-            >
+            <button type="button" onClick={() => inputRef.current?.click()} style={actionBtnStyle}>
               <RefreshCw size={13} /> Replace
             </button>
             <button
               type="button"
               onClick={onRemove}
-              style={{ ...actionBtnStyle, color: 'var(--color-error)', borderColor: 'var(--color-error-border)' }}
+              style={{
+                ...actionBtnStyle,
+                color: 'var(--color-error)',
+                borderColor: 'var(--color-error-border)',
+              }}
             >
               <Trash2 size={13} /> Remove
             </button>
@@ -143,16 +149,33 @@ export function MediaUploader({
             <img
               src={previewUrl}
               alt={mediaInfo.filename}
-              style={{ maxHeight: 220, objectFit: 'contain', borderRadius: 'var(--radius-sm)', margin: '0 auto' }}
+              style={{
+                maxHeight: 220,
+                objectFit: 'contain',
+                borderRadius: 'var(--radius-sm)',
+                margin: '0 auto',
+              }}
             />
           )}
           {mediaInfo.type === 'audio' && (
             <audio controls src={previewUrl} style={{ width: '100%' }} />
           )}
           {mediaInfo.type === 'video' && (
-            <video controls src={previewUrl} style={{ maxHeight: 220, width: '100%', borderRadius: 'var(--radius-sm)' }} />
+            <video
+              controls
+              src={previewUrl}
+              style={{ maxHeight: 220, width: '100%', borderRadius: 'var(--radius-sm)' }}
+            />
           )}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 'var(--space-2)',
+              fontSize: 'var(--font-size-xs)',
+              color: 'var(--color-text-secondary)',
+            }}
+          >
             {mediaInfo.type === 'image' && <ImageIcon size={13} />}
             {mediaInfo.type === 'audio' && <Music size={13} />}
             {mediaInfo.type === 'video' && <Film size={13} />}
@@ -193,7 +216,13 @@ export function MediaUploader({
           }}
         >
           <Upload size={22} style={{ color: 'var(--color-primary)', opacity: 0.8 }} />
-          <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 500, color: 'var(--color-text-primary)' }}>
+          <span
+            style={{
+              fontSize: 'var(--font-size-sm)',
+              fontWeight: 500,
+              color: 'var(--color-text-primary)',
+            }}
+          >
             {uploading ? 'Storing media locally…' : 'Click or drag & drop a file'}
           </span>
           <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>

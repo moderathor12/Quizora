@@ -107,9 +107,7 @@ export const ImageQuestionSchema = QuestionBaseSchema.extend({
 export const FillInTheBlankQuestionSchema = QuestionBaseSchema.extend({
   type: z.literal('fill_in_the_blank'),
   /** The question text uses ___ or {{blank}} to denote the blank position */
-  acceptedAnswers: z
-    .array(z.string().min(1))
-    .min(1, 'At least one accepted answer is required'),
+  acceptedAnswers: z.array(z.string().min(1)).min(1, 'At least one accepted answer is required'),
   caseSensitive: z.boolean().default(false),
   normalizeWhitespace: z.boolean().default(true),
 });

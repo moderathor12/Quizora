@@ -157,7 +157,9 @@ describe('game-core scoring & validation', () => {
     };
     const halfMatch = validateAnswer(mp, { pairMap: { [p1]: 'Baku', [p2]: 'Baku' } }, ctx);
     expect(halfMatch.pointsEarned).toBe(500);
-    expect(validateAnswer(mp, { pairMap: { [p1]: 'Baku', [p2]: 'Tokyo' } }, ctx).isCorrect).toBe(true);
+    expect(validateAnswer(mp, { pairMap: { [p1]: 'Baku', [p2]: 'Tokyo' } }, ctx).isCorrect).toBe(
+      true
+    );
   });
 });
 

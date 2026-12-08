@@ -20,22 +20,22 @@ example.quizx
 
 ## 3. `manifest.json` Schema
 
-| Field | Type | Description |
-| :--- | :--- | :--- |
-| `format` | `"quizora-quizx"` | Constant format identifier |
-| `formatVersion` | `"major.minor"` | Current version: `"1.0"` |
-| `packageId` | UUID string | Unique quiz/package identifier |
-| `title` | string | Quiz title |
-| `author` | string (opt) | Author name |
-| `description` | string (opt) | Quiz summary |
-| `createdAt` | ISO-8601 | Creation timestamp |
-| `exportedAt` | ISO-8601 | Export timestamp |
-| `engineVersion` | string | Studio version |
-| `minimumViewerVersion` | string | Minimum compatible Viewer version |
-| `contentFile` | `"quiz.json"` | Entry point for quiz payload |
-| `checksum` | hex string (opt) | SHA-256 checksum of `quiz.json` |
-| `questionCount` | integer | Number of questions |
-| `hasMedia` | boolean | Whether `assets/` contains media |
+| Field                  | Type              | Description                       |
+| :--------------------- | :---------------- | :-------------------------------- |
+| `format`               | `"quizora-quizx"` | Constant format identifier        |
+| `formatVersion`        | `"major.minor"`   | Current version: `"1.0"`          |
+| `packageId`            | UUID string       | Unique quiz/package identifier    |
+| `title`                | string            | Quiz title                        |
+| `author`               | string (opt)      | Author name                       |
+| `description`          | string (opt)      | Quiz summary                      |
+| `createdAt`            | ISO-8601          | Creation timestamp                |
+| `exportedAt`           | ISO-8601          | Export timestamp                  |
+| `engineVersion`        | string            | Studio version                    |
+| `minimumViewerVersion` | string            | Minimum compatible Viewer version |
+| `contentFile`          | `"quiz.json"`     | Entry point for quiz payload      |
+| `checksum`             | hex string (opt)  | SHA-256 checksum of `quiz.json`   |
+| `questionCount`        | integer           | Number of questions               |
+| `hasMedia`             | boolean           | Whether `assets/` contains media  |
 
 ## 4. Compatibility Policy
 

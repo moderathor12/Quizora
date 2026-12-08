@@ -2,11 +2,12 @@
 
 **Owner:** Agent 00 — Chief Architect (aligned with Agent 01 Product Strategy)  
 **Date:** 2026-12-08  
-**Core Philosophy:** *"Create. Export. Play."* — Zero mandatory accounts, zero mandatory cloud infrastructure.
+**Core Philosophy:** _"Create. Export. Play."_ — Zero mandatory accounts, zero mandatory cloud infrastructure.
 
 ---
 
 ## 1. Next Release: v1.0.1 — "Desktop Parity, Security & Classroom Reliability"
+
 **Goal:** Make the existing MVP genuinely work end-to-end between Studio and Windows Desktop Viewer, close all Critical/High security & data-integrity gaps, and fulfill all promised `docs/PRD.md` MVP features.
 
 - **Desktop & `.quizx` Interoperability (`P0-01`–`P0-04`, `P0-06`, `P1-07`):**
@@ -29,6 +30,7 @@
 ---
 
 ## 2. Near-Term: v1.1 — "Offline School PC Hardening & Teacher Ergonomics"
+
 **Goal:** Ensure zero-friction deployment on locked-down, air-gapped Windows 10/11 school computers and improve daily teacher workflows.
 
 - **Offline Windows Installer (`P2-01`):** Embed WebView2 bootstrapper and support non-admin `currentUser` NSIS install mode.
@@ -40,8 +42,8 @@
 
 ## 3. Long-Term Roadmap (Post-v1.1 — Requires Separate Product Owner Approval)
 
-| Version | Initiative | Local-First Guardrail |
-| :--- | :--- | :--- |
-| **v1.2** | **Teacher-Hosted LAN Classroom Mode** | Viewer or lightweight local host serves a temporary LAN room over classroom Wi-Fi (QR code / local IP) so students can submit answers from phones/tablets **without internet or cloud accounts**. |
-| **v1.3** | **Cross-Platform Desktop (macOS / Linux)** | Expand Tauri 2 build matrix beyond `windows-latest` once Windows installer and `.quizx` parity are battle-tested. |
-| **v2.0** | **Optional Cloud Sync & Quizora Library** | Strictly opt-in encrypted sync or shared `.quizx` repository layered over `QuizRepository`; offline Studio and Viewer remain 100% functional without an account (`ADR-009`). |
+| Version  | Initiative                                 | Local-First Guardrail                                                                                                                                                                             |
+| :------- | :----------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **v1.2** | **Teacher-Hosted LAN Classroom Mode**      | Viewer or lightweight local host serves a temporary LAN room over classroom Wi-Fi (QR code / local IP) so students can submit answers from phones/tablets **without internet or cloud accounts**. |
+| **v1.3** | **Cross-Platform Desktop (macOS / Linux)** | Expand Tauri 2 build matrix beyond `windows-latest` once Windows installer and `.quizx` parity are battle-tested.                                                                                 |
+| **v2.0** | **Optional Cloud Sync & Quizora Library**  | Strictly opt-in encrypted sync or shared `.quizx` repository layered over `QuizRepository`; offline Studio and Viewer remain 100% functional without an account (`ADR-009`).                      |

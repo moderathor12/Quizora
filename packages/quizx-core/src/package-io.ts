@@ -303,7 +303,9 @@ export async function readQuizxPackage(
       package: null as unknown as QuizxPackage,
       validation: {
         valid: false,
-        errors: [{ code: 'VERSION_INCOMPATIBLE', message: compat.warnings[0] ?? 'Incompatible version' }],
+        errors: [
+          { code: 'VERSION_INCOMPATIBLE', message: compat.warnings[0] ?? 'Incompatible version' },
+        ],
         warnings: [],
       },
     };

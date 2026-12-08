@@ -4,6 +4,7 @@
 **Repository:** `c:\Users\gulnar\Downloads\Quizora`  
 **Scope:** `docs/QUIZX-SPECIFICATION.md`, `packages/quiz-schema`, `packages/quizx-core`, `apps/viewer/src-tauri/src/quizx.rs`, Studio export (`apps/studio`), and Viewer import (`apps/viewer`).  
 **Baseline Test Runs Observed:**
+
 - `npm --prefix packages/quiz-schema test`: **11/11 tests passed** (`src/quiz.schema.test.ts`).
 - `npm --prefix packages/quizx-core test`: **5/5 tests passed** (`src/package-io.test.ts`).
 - `cargo test --manifest-path apps/viewer/src-tauri/Cargo.toml`: **Not run** (`cargo` not installed in environment).
@@ -20,27 +21,28 @@ As a result, **every `.quizx` package exported by Quizora Studio fails to open v
 
 ## 2. Studio vs. Viewer Interoperability Matrix
 
-| Dimension | Spec (`docs/QUIZX-SPECIFICATION.md`) | Studio / `@quizora/quizx-core` (TS) | Viewer Native (`apps/viewer/src-tauri/src/quizx.rs`) | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| **Format key & value** | `format`: `"quizora-quizx"` | `format`: `"quizora-quizx"` | `formatName`: `"quizora-package"` | **BROKEN** |
-| **Checksum key** | `checksum` (opt hex SHA-256 of `quiz.json`) | `checksum` (SHA-256 of `quizText`) | `quizChecksum` (SHA-256 of `quiz_data` bytes) | **BROKEN** |
-| **Version format** | `"major.minor"` (`"1.0"`) | Regex `/^\d+\.\d+$/`, checks major & minor | Defaults to `"0.0.0"`, checks major `"1"` only | **DRIFT** |
-| **Minor version mismatch** | Compatible with `VERSION_WARNING` | Emits `VERSION_WARNING` | Ignored (no warning emitted) | **DRIFT** |
-| **`minimumViewerVersion`** | Required string in `manifest.json` | Written as `'1.0.0'`, never checked on read | Ignored | **GAP** |
-| **Manifest schema validation** | All 14 fields typed in §3 | Validated via `ManifestSchema` (Zod) | None (`serde_json::Value` untyped) | **GAP** |
-| **Quiz schema validation** | Canonical `quiz.json` | Validated via `validateQuiz` (Zod) | None (`serde_json::Value` untyped) | **GAP** |
-| **Media MIME & size validation** | `assets/{images,audio,videos}/*` | `validateMediaAsset` checks metadata only | None | **GAP** |
-| **Path allowlist** | `manifest.json`, `quiz.json`, `assets/{images,audio,videos}/*` | Enforced in `isSafePath` | **Not enforced** (any relative path accepted) | **SECURITY** |
-| **Max path length** | 260 chars | Enforced (`<= 260`) | **Not enforced** | **GAP** |
-| **Executable / HTML rejection** | Strictly rejected (§5) | Only blocked by prefix; `.html`/`.exe` in `assets/images/` not blocked | **Not enforced** | **SECURITY** |
-| **ZIP bomb / size limits** | 500 MB zip, 1 GB raw, 1,000 entries, 10 MB JSON | Checks `string.length` for JSON; buffers entry before checking uncompressed total | Trusts ZIP header `entry.size()` before `read_to_end` | **SECURITY** |
-| **Asset path normalization** | Forward-slash relative `assets/...` | `readQuizxPackage` keeps raw ZIP key; `writeQuizxPackage` prepends `assets/` | Keeps raw ZIP key (backslashes not normalized) | **DRIFT** |
+| Dimension                        | Spec (`docs/QUIZX-SPECIFICATION.md`)                           | Studio / `@quizora/quizx-core` (TS)                                               | Viewer Native (`apps/viewer/src-tauri/src/quizx.rs`)  | Status       |
+| :------------------------------- | :------------------------------------------------------------- | :-------------------------------------------------------------------------------- | :---------------------------------------------------- | :----------- |
+| **Format key & value**           | `format`: `"quizora-quizx"`                                    | `format`: `"quizora-quizx"`                                                       | `formatName`: `"quizora-package"`                     | **BROKEN**   |
+| **Checksum key**                 | `checksum` (opt hex SHA-256 of `quiz.json`)                    | `checksum` (SHA-256 of `quizText`)                                                | `quizChecksum` (SHA-256 of `quiz_data` bytes)         | **BROKEN**   |
+| **Version format**               | `"major.minor"` (`"1.0"`)                                      | Regex `/^\d+\.\d+$/`, checks major & minor                                        | Defaults to `"0.0.0"`, checks major `"1"` only        | **DRIFT**    |
+| **Minor version mismatch**       | Compatible with `VERSION_WARNING`                              | Emits `VERSION_WARNING`                                                           | Ignored (no warning emitted)                          | **DRIFT**    |
+| **`minimumViewerVersion`**       | Required string in `manifest.json`                             | Written as `'1.0.0'`, never checked on read                                       | Ignored                                               | **GAP**      |
+| **Manifest schema validation**   | All 14 fields typed in §3                                      | Validated via `ManifestSchema` (Zod)                                              | None (`serde_json::Value` untyped)                    | **GAP**      |
+| **Quiz schema validation**       | Canonical `quiz.json`                                          | Validated via `validateQuiz` (Zod)                                                | None (`serde_json::Value` untyped)                    | **GAP**      |
+| **Media MIME & size validation** | `assets/{images,audio,videos}/*`                               | `validateMediaAsset` checks metadata only                                         | None                                                  | **GAP**      |
+| **Path allowlist**               | `manifest.json`, `quiz.json`, `assets/{images,audio,videos}/*` | Enforced in `isSafePath`                                                          | **Not enforced** (any relative path accepted)         | **SECURITY** |
+| **Max path length**              | 260 chars                                                      | Enforced (`<= 260`)                                                               | **Not enforced**                                      | **GAP**      |
+| **Executable / HTML rejection**  | Strictly rejected (§5)                                         | Only blocked by prefix; `.html`/`.exe` in `assets/images/` not blocked            | **Not enforced**                                      | **SECURITY** |
+| **ZIP bomb / size limits**       | 500 MB zip, 1 GB raw, 1,000 entries, 10 MB JSON                | Checks `string.length` for JSON; buffers entry before checking uncompressed total | Trusts ZIP header `entry.size()` before `read_to_end` | **SECURITY** |
+| **Asset path normalization**     | Forward-slash relative `assets/...`                            | `readQuizxPackage` keeps raw ZIP key; `writeQuizxPackage` prepends `assets/`      | Keeps raw ZIP key (backslashes not normalized)        | **DRIFT**    |
 
 ---
 
 ## 3. Detailed Findings
 
 ### QUIZX-01: Manifest `format` vs `formatName` & Value Mismatch (`quizora-quizx` vs `quizora-package`)
+
 - **Evidence:**
   - [`docs/QUIZX-SPECIFICATION.md`](file:///c:/Users/gulnar/Downloads/Quizora/docs/QUIZX-SPECIFICATION.md#L25): `format` must be `"quizora-quizx"`.
   - [`packages/quizx-core/src/manifest.ts`](file:///c:/Users/gulnar/Downloads/Quizora/packages/quizx-core/src/manifest.ts#L20-L38): `QUIZX_FORMAT_NAME = 'quizora-quizx'`, `ManifestSchema` requires `format: z.literal('quizora-quizx')`.
@@ -56,6 +58,7 @@ As a result, **every `.quizx` package exported by Quizora Studio fails to open v
 ---
 
 ### QUIZX-02: Manifest Checksum Key Mismatch (`checksum` vs `quizChecksum`) & Silent WebCrypto Skip
+
 - **Evidence:**
   - [`docs/QUIZX-SPECIFICATION.md`](file:///c:/Users/gulnar/Downloads/Quizora/docs/QUIZX-SPECIFICATION.md#L36): `checksum` (optional hex SHA-256 of `quiz.json`).
   - [`packages/quizx-core/src/manifest.ts`](file:///c:/Users/gulnar/Downloads/Quizora/packages/quizx-core/src/manifest.ts#L52): `ManifestSchema` defines `checksum: z.string().optional()`.
@@ -74,6 +77,7 @@ As a result, **every `.quizx` package exported by Quizora Studio fails to open v
 ---
 
 ### QUIZX-03: Rust Parser & Tauri Bridge Skip `manifest.json`, `quiz.json`, and Media Schema Validation
+
 - **Evidence:**
   - [`packages/quizx-core/src/package-io.ts`](file:///c:/Users/gulnar/Downloads/Quizora/packages/quizx-core/src/package-io.ts#L158-L279): validates `manifest.json` (`validateManifest`), `quiz.json` (`validateQuiz`), and each `MediaAsset` (`validateMediaAsset`).
   - [`apps/viewer/src-tauri/src/quizx.rs`](file:///c:/Users/gulnar/Downloads/Quizora/apps/viewer/src-tauri/src/quizx.rs#L119-L166): parses `manifest` and `quiz` as untyped `serde_json::Value` with no structural validation.
@@ -90,13 +94,14 @@ As a result, **every `.quizx` package exported by Quizora Studio fails to open v
 ---
 
 ### QUIZX-04: Version Compatibility & `minimumViewerVersion` Handling Divergences
+
 - **Evidence:**
   - [`docs/QUIZX-SPECIFICATION.md`](file:///c:/Users/gulnar/Downloads/Quizora/docs/QUIZX-SPECIFICATION.md#L34-L43): `formatVersion` is `"major.minor"`; minor difference must emit `VERSION_WARNING`; `minimumViewerVersion` specifies minimum Viewer version.
   - [`packages/quizx-core/src/manifest.ts`](file:///c:/Users/gulnar/Downloads/Quizora/packages/quizx-core/src/manifest.ts#L86-L115): `checkVersionCompatibility(packageVersion, currentVersion)` splits on `.` and compares `pkgMajor` and `pkgMinor`.
   - [`packages/quizx-core/src/package-io.ts`](file:///c:/Users/gulnar/Downloads/Quizora/packages/quizx-core/src/package-io.ts#L166): passes `options.viewerVersion` as `currentVersion` to `checkVersionCompatibility(manifest.formatVersion, options.viewerVersion)`!
   - [`apps/viewer/src-tauri/src/quizx.rs`](file:///c:/Users/gulnar/Downloads/Quizora/apps/viewer/src-tauri/src/quizx.rs#L129-L138): defaults missing `formatVersion` to `"0.0.0"`, expects `1.x.x` in error text, does not emit `VERSION_WARNING` on minor version mismatch, and ignores `minimumViewerVersion`.
 - **Description:**
-  1. In `package-io.ts`, `ReadOptions.viewerVersion` (documented as *"Current viewer version"*, e.g. `"0.1.0"` from `Cargo.toml`) is erroneously passed as the *format* version to `checkVersionCompatibility`. Passing `viewerVersion: "0.1.0"` would reject valid `formatVersion: "1.0"` packages.
+  1. In `package-io.ts`, `ReadOptions.viewerVersion` (documented as _"Current viewer version"_, e.g. `"0.1.0"` from `Cargo.toml`) is erroneously passed as the _format_ version to `checkVersionCompatibility`. Passing `viewerVersion: "0.1.0"` would reject valid `formatVersion: "1.0"` packages.
   2. Neither TS nor Rust actually checks `manifest.minimumViewerVersion` against the running Viewer version.
   3. Rust does not emit `VERSION_WARNING` when `formatVersion` is `"1.1"` vs `"1.0"`.
 - **Impact:** Minor version warnings are silently dropped on desktop; `minimumViewerVersion` is unenforced; `options.viewerVersion` is a footgun in `@quizora/quizx-core`.
@@ -111,6 +116,7 @@ As a result, **every `.quizx` package exported by Quizora Studio fails to open v
 ---
 
 ### QUIZX-05: Path Safety, Normalization, and Allowlist Gaps (TS vs Rust vs Spec)
+
 - **Evidence:**
   - [`docs/QUIZX-SPECIFICATION.md`](file:///c:/Users/gulnar/Downloads/Quizora/docs/QUIZX-SPECIFICATION.md#L50-L53): Max path length 260; allowed paths `manifest.json`, `quiz.json`, `assets/images/*`, `assets/audio/*`, `assets/videos/*`; executable/HTML payloads strictly rejected.
   - [`packages/quizx-core/src/manifest.ts`](file:///c:/Users/gulnar/Downloads/Quizora/packages/quizx-core/src/manifest.ts#L123-L145): `isSafePath` normalizes `\` to `/`, checks `<= 260`, rejects `../`, leading `/`, `:`, and checks `allowedPrefixes`. However, `isSafePath` does **not** reject `\0` null bytes, does **not** reject executable/HTML extensions (e.g. `assets/images/xss.html` or `assets/images/run.exe` passes `isSafePath`), and `readQuizxPackage` stores `assets.set(path, data)` using the **unnormalized** `path` (e.g. `assets\images\map.png` won't match `asset.path` `'assets/images/map.png'`).
@@ -127,6 +133,7 @@ As a result, **every `.quizx` package exported by Quizora Studio fails to open v
 ---
 
 ### QUIZX-06: Media Reference Resolution, Option Media, and Asset Integrity Gaps
+
 - **Evidence:**
   - [`apps/studio/src/services/media-service.ts`](file:///c:/Users/gulnar/Downloads/Quizora/apps/studio/src/services/media-service.ts#L78): stores `asset.path` with `assets/` prefix (`assets/images/${id}_${safeName}`).
   - [`packages/quizx-core/src/package-io.ts`](file:///c:/Users/gulnar/Downloads/Quizora/packages/quizx-core/src/package-io.ts#L308-L318): `readQuizxPackage` checks both `asset.path` and `assets/${asset.path}`.
@@ -145,6 +152,7 @@ As a result, **every `.quizx` package exported by Quizora Studio fails to open v
 ---
 
 ### QUIZX-07: Split-Brain Viewer Import Paths (`openQuizxByPath` vs `openQuizxFromBuffer`) & Ignored Warnings
+
 - **Evidence:**
   - [`apps/viewer/src/services/viewer-bridge.ts`](file:///c:/Users/gulnar/Downloads/Quizora/apps/viewer/src/services/viewer-bridge.ts#L100-L155): `openQuizxByPath` invokes Rust `open_quizx_file`; `openQuizxFromBuffer` (used by [`drag-drop.ts`](file:///c:/Users/gulnar/Downloads/Quizora/apps/viewer/src/services/drag-drop.ts#L24) and browser file input) invokes TS `readQuizxPackage`.
   - [`apps/viewer/src/screens/HomeScreen.tsx`](file:///c:/Users/gulnar/Downloads/Quizora/apps/viewer/src/screens/HomeScreen.tsx#L25-L37): checks `result.package` and `result.validation.errors[0]`, completely ignoring `result.validation.warnings` (e.g. `VERSION_WARNING`, `MISSING_ASSET`).
@@ -157,6 +165,7 @@ As a result, **every `.quizx` package exported by Quizora Studio fails to open v
 ---
 
 ### QUIZX-08: Manifest–Quiz Cross-Field Consistency & UTF-8 vs UTF-16 Size Limits
+
 - **Evidence:**
   - [`packages/quizx-core/src/package-io.ts`](file:///c:/Users/gulnar/Downloads/Quizora/packages/quizx-core/src/package-io.ts#L130-L197): `manifestText.length > QUIZX_LIMITS.MAX_JSON_SIZE_BYTES` measures UTF-16 code units, whereas Rust (`quizx.rs` lines 99, 105) measures UTF-8 `data.len()`.
   - `readQuizxPackage` does not cross-check `manifest.questionCount === quiz.questions.length`, `manifest.packageId === quiz.id`, or `manifest.hasMedia === (quiz.mediaAssets.length > 0)`.
@@ -169,6 +178,7 @@ As a result, **every `.quizx` package exported by Quizora Studio fails to open v
 ---
 
 ### QUIZX-09: MIME Type & Magic-Byte Verification Gaps
+
 - **Evidence:**
   - [`packages/quiz-schema/src/validation.ts`](file:///c:/Users/gulnar/Downloads/Quizora/packages/quiz-schema/src/validation.ts#L124-L162): `validateMediaAsset` checks `asset.mimeType` string against `SUPPORTED_*_TYPES`, but never inspects binary magic bytes.
   - [`apps/studio/src/components/editor/MediaUploader.tsx`](file:///c:/Users/gulnar/Downloads/Quizora/apps/studio/src/components/editor/MediaUploader.tsx#L23): uses `accept="image/*,audio/*,video/*"`, which allows selecting unsupported formats (e.g. `.svg`, `.mov`) or files where the OS/browser sets `file.type === ""`.
@@ -182,6 +192,7 @@ As a result, **every `.quizx` package exported by Quizora Studio fails to open v
 ---
 
 ### QUIZX-10: ZIP Bomb / Unbounded Memory Allocation in TS & Rust
+
 - **Evidence:**
   - [`packages/quizx-core/src/package-io.ts`](file:///c:/Users/gulnar/Downloads/Quizora/packages/quizx-core/src/package-io.ts#L284-L305): `totalUncompressed` excludes `manifest.json` and `quiz.json`, is skipped when `skipAssets: true`, and checks `totalUncompressed` **after** `await zipEntry.async('uint8array')` has already allocated the full entry in memory.
   - [`apps/viewer/src-tauri/src/quizx.rs`](file:///c:/Users/gulnar/Downloads/Quizora/apps/viewer/src-tauri/src/quizx.rs#L88-L95): trusts `entry.size()` (spoofable ZIP header) before `entry.read_to_end(&mut data)` into an unbounded `Vec<u8>`.

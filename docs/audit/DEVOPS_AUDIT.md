@@ -12,24 +12,25 @@ Quizora has a solid monorepo foundation (`pnpm-workspace.yaml`, TypeScript stric
 
 ### Findings Summary
 
-| ID | Severity | Area | Summary |
-| :--- | :--- | :--- | :--- |
-| DEVOPS-01 | **Critical** | CI Reliability | `ci.yml` masks Rust test failures (`\|\| cargo check`) and lockfile drift (`\|\| pnpm install`) |
-| DEVOPS-02 | **Critical** | Tauri Dev/Build | `tauri.conf.json` `devUrl` (`5173`) mismatches Vite dev port (`1420`) |
-| DEVOPS-03 | **High** | Release Versioning | JS manifests at `1.0.0` vs Tauri/Cargo at `0.1.0`; `viewer-v*` tag not validated |
-| DEVOPS-04 | **High** | Release & Deploy CI | `build-viewer.yml` & `deploy-studio.yml` use unfrozen `pnpm install`, skip tests, and lack `permissions` scoping in `build-viewer.yml` |
-| DEVOPS-05 | **High** | Reproducibility | Missing `apps/viewer/src-tauri/Cargo.lock` prevents deterministic Rust/Tauri builds |
-| DEVOPS-06 | **High** | CI Coverage & Formatting | CI skips `lint`, `format:check`, and `test:e2e`; 62 files fail Prettier; `packages/*` lack `lint` scripts |
-| DEVOPS-07 | **Medium** | GitHub Pages | `deploy-studio.yml` lacks `actions/configure-pages@v5`, `apps/studio/index.html` uses `/favicon.svg`, and deployment is not gated on CI |
-| DEVOPS-08 | **Medium** | Windows DX & Tooling | Root `package.json` scripts fail when `pnpm` is only available via `corepack pnpm`; `pnpm/action-setup@v3` `version: 8` vs `packageManager` |
-| DEVOPS-09 | **Medium** | Dependencies & Caching | No Dependabot/Renovate or vulnerability audits; no `rust-cache` in Windows CI |
-| DEVOPS-10 | **Medium** | Windows Packaging | `tauri.conf.json` has `fs.scope.allow: ["**"]`, unsigned Windows installers, and no offline WebView2 / non-admin NSIS settings |
-| DEVOPS-11 | **Low** | TypeScript Config | `tsconfig.base.json` embeds lib defaults (`noEmit: false`), requiring apps to override |
-| DEVOPS-12 | **Low** | Repo Hygiene | Missing `.gitattributes` for LF enforcement on Windows; `test-results/` is gitignored (verified clean in git) |
+| ID        | Severity     | Area                     | Summary                                                                                                                                     |
+| :-------- | :----------- | :----------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| DEVOPS-01 | **Critical** | CI Reliability           | `ci.yml` masks Rust test failures (`\|\| cargo check`) and lockfile drift (`\|\| pnpm install`)                                             |
+| DEVOPS-02 | **Critical** | Tauri Dev/Build          | `tauri.conf.json` `devUrl` (`5173`) mismatches Vite dev port (`1420`)                                                                       |
+| DEVOPS-03 | **High**     | Release Versioning       | JS manifests at `1.0.0` vs Tauri/Cargo at `0.1.0`; `viewer-v*` tag not validated                                                            |
+| DEVOPS-04 | **High**     | Release & Deploy CI      | `build-viewer.yml` & `deploy-studio.yml` use unfrozen `pnpm install`, skip tests, and lack `permissions` scoping in `build-viewer.yml`      |
+| DEVOPS-05 | **High**     | Reproducibility          | Missing `apps/viewer/src-tauri/Cargo.lock` prevents deterministic Rust/Tauri builds                                                         |
+| DEVOPS-06 | **High**     | CI Coverage & Formatting | CI skips `lint`, `format:check`, and `test:e2e`; 62 files fail Prettier; `packages/*` lack `lint` scripts                                   |
+| DEVOPS-07 | **Medium**   | GitHub Pages             | `deploy-studio.yml` lacks `actions/configure-pages@v5`, `apps/studio/index.html` uses `/favicon.svg`, and deployment is not gated on CI     |
+| DEVOPS-08 | **Medium**   | Windows DX & Tooling     | Root `package.json` scripts fail when `pnpm` is only available via `corepack pnpm`; `pnpm/action-setup@v3` `version: 8` vs `packageManager` |
+| DEVOPS-09 | **Medium**   | Dependencies & Caching   | No Dependabot/Renovate or vulnerability audits; no `rust-cache` in Windows CI                                                               |
+| DEVOPS-10 | **Medium**   | Windows Packaging        | `tauri.conf.json` has `fs.scope.allow: ["**"]`, unsigned Windows installers, and no offline WebView2 / non-admin NSIS settings              |
+| DEVOPS-11 | **Low**      | TypeScript Config        | `tsconfig.base.json` embeds lib defaults (`noEmit: false`), requiring apps to override                                                      |
+| DEVOPS-12 | **Low**      | Repo Hygiene             | Missing `.gitattributes` for LF enforcement on Windows; `test-results/` is gitignored (verified clean in git)                               |
 
 ### Local Verification Snapshot
 
 Commands executed during this audit (Windows PowerShell):
+
 - `corepack pnpm -r typecheck`: **Passed** (exit `0` across all 7 TypeScript workspace projects).
 - `corepack pnpm -r lint`: **Passed** (exit `0`, but only `apps/studio` and `apps/viewer` define a `lint` script; all 5 `packages/*` have none).
 - `corepack pnpm -r test`: **Passed** (exit `0`: `quiz-schema` 11, `game-core` 5, `shared-types` 2, `quizx-core` 5, `studio` 3, `viewer` 2).

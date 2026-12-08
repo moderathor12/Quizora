@@ -51,10 +51,7 @@ export function ConfirmDialog({
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3
-          id="quizora-confirm-title"
-          style={{ margin: 0, fontSize: 18, fontWeight: 600 }}
-        >
+        <h3 id="quizora-confirm-title" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
           {title}
         </h3>
         <p

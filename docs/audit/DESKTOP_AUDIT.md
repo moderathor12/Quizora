@@ -2,7 +2,7 @@
 
 **Auditor:** AGENT 06 — Desktop & Rust Engineering  
 **Scope:** `apps/viewer`, Tauri 2 configuration (`tauri.conf.json`, `Cargo.toml`, capabilities), Rust backend (`src-tauri/src/*`), `.quizx` file opening & association, drag-and-drop, CLI/startup arguments, SQLite integration, Windows NSIS/WiX/WebView2 installer configuration, offline behavior, and Windows 10/11 64-bit school PC compatibility.  
-**Audit Date:** 2026-12-08  
+**Audit Date:** 2026-12-08
 
 ---
 
@@ -11,6 +11,7 @@
 Quizora Viewer is designed as an offline-first Windows desktop quiz player built on **Tauri 2**, **React 18 + TypeScript + Vite**, **Rust**, and **bundled SQLite (`rusqlite`)**. The core offline architecture is sound in intent: `rusqlite` uses the `bundled` feature (zero external DLLs), CSS avoids external font CDNs (falling back cleanly to Windows `Segoe UI`), and the frontend TypeScript suite typechecks and passes its unit tests.
 
 However, **the desktop/Tauri 2 layer currently has release-blocking gaps** that prevent a working production Windows build and break key classroom workflows:
+
 1. **No Tauri 2 `capabilities` configuration** exists in `apps/viewer/src-tauri`, which blocks plugin IPC (`dialog`, `fs`) under Tauri 2's ACL model.
 2. **`Cargo.toml` declares a `[lib]` target (`quizora_viewer_lib`) without `src/lib.rs`**, which causes Cargo/Tauri builds to fail.
 3. **`tauri.conf.json` `devUrl` (`5173`) mismatches Vite's `strictPort` (`1420`)**, breaking `tauri dev`.
@@ -25,15 +26,17 @@ However, **the desktop/Tauri 2 layer currently has release-blocking gaps** that 
 Per audit rules, all compatibility claims are strictly separated into what was **directly verified** in this environment versus what is **theoretical** (inspected in code/config only, because `rustc`, `cargo`, and `pnpm` were not installed in the audit environment).
 
 ### 2.1 Directly Verified in Environment
-| Check | Command / Evidence | Result |
-| :--- | :--- | :--- |
-| Viewer TypeScript typecheck | `cd apps\viewer; npx tsc --noEmit` | **Passed** (exit code 0, no errors) |
+
+| Check                       | Command / Evidence                                  | Result                                                                              |
+| :-------------------------- | :-------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| Viewer TypeScript typecheck | `cd apps\viewer; npx tsc --noEmit`                  | **Passed** (exit code 0, no errors)                                                 |
 | Viewer unit/roundtrip tests | `cd apps\viewer; npx vitest run --reporter=verbose` | **Passed** (`src/viewer.test.tsx`: 2/2 tests passed in jsdom browser fallback mode) |
-| Tauri asset presence | `Get-Item "apps\viewer\src-tauri\icons\*"` | **Present** (`32x32.png`, `128x128.png`, `128x128@2x.png`, `icon.icns`, `icon.ico`) |
-| Offline CSS/HTML check | `apps/viewer/index.html`, `src/styles/tokens.css` | **Verified offline-safe** (no external `<script>`, `<link>`, or `@import` CDN URLs) |
-| Rust toolchain availability | `rustc --version; cargo --version` | **Not installed** in audit environment (`CommandNotFoundException`) |
+| Tauri asset presence        | `Get-Item "apps\viewer\src-tauri\icons\*"`          | **Present** (`32x32.png`, `128x128.png`, `128x128@2x.png`, `icon.icns`, `icon.ico`) |
+| Offline CSS/HTML check      | `apps/viewer/index.html`, `src/styles/tokens.css`   | **Verified offline-safe** (no external `<script>`, `<link>`, or `@import` CDN URLs) |
+| Rust toolchain availability | `rustc --version; cargo --version`                  | **Not installed** in audit environment (`CommandNotFoundException`)                 |
 
 ### 2.2 Theoretical Compatibility (Code & Config Inspection Only — Unverified by Local Build/Runtime)
+
 - **Rust compilation & `cargo test`:** Cannot be verified locally without `rustc`/`cargo`; inspection indicates `Cargo.toml` `[lib]` without `src/lib.rs` will fail compilation.
 - **Tauri 2 desktop runtime & IPC:** `vitest` runs in `jsdom` where `isTauriEnvironment()` (`'__TAURI_INTERNALS__' in window`) is `false`, so **none** of the Rust commands (`open_quizx_file`, `get_startup_file`, `save_game_session`, `list_session_history`, `get_session_detail`, `delete_session`, `export_csv_file`) or Tauri plugins (`dialog`, `fs`, `shell`) have been executed or tested at runtime.
 - **Windows 10/11 64-bit NSIS/MSI installer & WebView2:** Only configured via `.github/workflows/build-viewer.yml` (`--bundles nsis,msi`) and `tauri.conf.json`; no actual `.exe`/`.msi` artifact was built or tested on Windows 10/11 school hardware.
@@ -43,6 +46,7 @@ Per audit rules, all compatibility claims are strictly separated into what was *
 ## 3. Detailed Audit Findings
 
 ### [DESK-01] Missing Tauri 2 Capabilities Configuration (ACL)
+
 - **Severity:** Critical
 - **Evidence:**
   - `apps/viewer/src-tauri/` directory listing (no `capabilities/` folder exists).
@@ -57,6 +61,7 @@ Per audit rules, all compatibility claims are strictly separated into what was *
 ---
 
 ### [DESK-02] `Cargo.toml` Declares `[lib]` Target Without `src/lib.rs`
+
 - **Severity:** Critical
 - **Evidence:**
   - `apps/viewer/src-tauri/Cargo.toml:8-10` (`[lib] name = "quizora_viewer_lib"`, `crate-type = ["staticlib", "cdylib", "rlib"]`).
@@ -71,6 +76,7 @@ Per audit rules, all compatibility claims are strictly separated into what was *
 ---
 
 ### [DESK-03] `tauri.conf.json` `devUrl` Port Mismatch (`5173` vs `1420`)
+
 - **Severity:** High
 - **Evidence:**
   - `apps/viewer/src-tauri/tauri.conf.json:7-8` (`"devUrl": "http://localhost:5173"`, `"beforeDevCommand": "pnpm dev"`).
@@ -85,6 +91,7 @@ Per audit rules, all compatibility claims are strictly separated into what was *
 ---
 
 ### [DESK-04] Drag-and-Drop Uses DOM `DataTransfer` Instead of Tauri Native Drag-Drop
+
 - **Severity:** High
 - **Evidence:**
   - `apps/viewer/src/services/drag-drop.ts:19-30` (`window.addEventListener('drop', onDropEvt)` reading `e.dataTransfer?.files[0]` and `file.arrayBuffer()`).
@@ -102,6 +109,7 @@ Per audit rules, all compatibility claims are strictly separated into what was *
 ---
 
 ### [DESK-05] Startup CLI Argument & File Association Limitations
+
 - **Severity:** High
 - **Evidence:**
   - `apps/viewer/src-tauri/src/main.rs:27-33` (`std::env::args().nth(1)` with `arg.ends_with(".quizx") && std::path::Path::new(&arg).exists()`).
@@ -124,6 +132,7 @@ Per audit rules, all compatibility claims are strictly separated into what was *
 ---
 
 ### [DESK-06] Windows Installer Not Configured for Offline & Non-Admin School PCs
+
 - **Severity:** High
 - **Evidence:**
   - `apps/viewer/src-tauri/tauri.conf.json:40-57` (`bundle` has `"targets": "all"` and `fileAssociations`, but **no** `bundle.windows` configuration).
@@ -144,6 +153,7 @@ Per audit rules, all compatibility claims are strictly separated into what was *
 ---
 
 ### [DESK-07] SQLite Persistence: Non-Atomic Saves, PK Collision Risk, and Stubbed `get_session_detail`
+
 - **Severity:** High
 - **Evidence:**
   - `apps/viewer/src-tauri/src/db.rs:24-44` (`session_participants.id TEXT PRIMARY KEY NOT NULL`).
@@ -167,6 +177,7 @@ Per audit rules, all compatibility claims are strictly separated into what was *
 ---
 
 ### [DESK-08] High Memory Amplification in `.quizx` IPC & Untrusted ZIP `entry.size()` Allocation
+
 - **Severity:** High
 - **Evidence:**
   - `apps/viewer/src-tauri/src/quizx.rs:46,88-95,156-159` (`std::fs::read`, `entry.size()`, `read_to_end`, `assets_base64`).
@@ -185,6 +196,7 @@ Per audit rules, all compatibility claims are strictly separated into what was *
 ---
 
 ### [DESK-09] `quizx.rs` Path Normalization & Validation Diverges from Security Spec
+
 - **Severity:** Medium
 - **Evidence:**
   - `apps/viewer/src-tauri/src/quizx.rs:21-37, 97-113` (`is_safe_path`, `match raw_name.as_str()`).
@@ -200,6 +212,7 @@ Per audit rules, all compatibility claims are strictly separated into what was *
 ---
 
 ### [DESK-10] `export_csv_file` Silently Overwrites Files and Falls Back to `.` (Program Files)
+
 - **Severity:** Medium
 - **Evidence:**
   - `apps/viewer/src-tauri/src/commands.rs:259-277` (`app.path().download_dir().unwrap_or_else(|_| std::path::PathBuf::from("."))`, `std::fs::write(&file_path, ...)`).
@@ -213,6 +226,7 @@ Per audit rules, all compatibility claims are strictly separated into what was *
 ---
 
 ### [DESK-11] Overly Permissive `fs` Scope & Unused `shell` Plugin
+
 - **Severity:** Medium
 - **Evidence:**
   - `apps/viewer/src-tauri/tauri.conf.json:31-38` (`"shell": { "open": false }`, `"fs": { "scope": { "allow": ["**"] } }`).
@@ -226,6 +240,7 @@ Per audit rules, all compatibility claims are strictly separated into what was *
 ---
 
 ### [DESK-12] Offline Behavior & School PC Resource Profile (Positive Baseline + Caveats)
+
 - **Severity:** Low (Informational / Verified Baseline)
 - **Evidence:**
   - `apps/viewer/src-tauri/Cargo.toml:26,38-43` (`rusqlite` `bundled`; release profile `lto = true`, `opt-level = "s"`, `strip = true`, `panic = "abort"`).
@@ -240,17 +255,17 @@ Per audit rules, all compatibility claims are strictly separated into what was *
 
 ## 4. Windows 10/11 64-bit School PC Compatibility Matrix
 
-| Dimension | Status | Classification | Notes |
-| :--- | :--- | :--- | :--- |
-| **Offline Runtime (Post-Install)** | Ready | **Verified (Config/CSS)** | No external CDNs/fonts; strict CSP; bundled SQLite. |
-| **Native Windows Build (`cargo`/`tauri`)** | **Blocked** | **Theoretical (Code Inspection)** | Missing `src/lib.rs` for `[lib]` target ([DESK-02]); `rustc`/`cargo` not installed locally. |
-| **Tauri 2 Plugin IPC (`dialog`)** | **Blocked** | **Theoretical (Config Inspection)** | Missing `capabilities/*.json` ([DESK-01]). |
-| **Local Dev (`tauri dev`)** | **Broken** | **Verified (Config Inspection)** | `devUrl` port `5173` vs Vite `1420` ([DESK-03]). |
-| **Offline School PC Installation** | **At Risk** | **Theoretical (Config Inspection)** | Missing `bundle.windows.webviewInstallMode` & `nsis.installMode: "currentUser"/"both"` ([DESK-06]). |
-| **`.quizx` File Association / Double-Click** | **Partial** | **Theoretical (Code Inspection)** | Configured in `tauri.conf.json`, but case-sensitive `.quizx` check & no single-instance handler ([DESK-05]). |
-| **`.quizx` Drag-and-Drop** | **Broken in Tauri** | **Theoretical (Code Inspection)** | Uses DOM `DataTransfer` instead of Tauri `onDragDropEvent` ([DESK-04]). |
-| **SQLite Session History** | **Partial / Buggy** | **Theoretical (Code Inspection)** | Schema & bundled `rusqlite` are good, but `get_session_detail` returns `0%` accuracy & lacks transactions ([DESK-07]). |
-| **RAM Usage (4–8 GB School PCs)** | **Good for small quizzes; Risky for media** | **Theoretical (Code Inspection)** | Good release profile, but Base64 IPC causes 3x–4x RAM spikes on large `.quizx` files ([DESK-08]). |
+| Dimension                                    | Status                                      | Classification                      | Notes                                                                                                                  |
+| :------------------------------------------- | :------------------------------------------ | :---------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
+| **Offline Runtime (Post-Install)**           | Ready                                       | **Verified (Config/CSS)**           | No external CDNs/fonts; strict CSP; bundled SQLite.                                                                    |
+| **Native Windows Build (`cargo`/`tauri`)**   | **Blocked**                                 | **Theoretical (Code Inspection)**   | Missing `src/lib.rs` for `[lib]` target ([DESK-02]); `rustc`/`cargo` not installed locally.                            |
+| **Tauri 2 Plugin IPC (`dialog`)**            | **Blocked**                                 | **Theoretical (Config Inspection)** | Missing `capabilities/*.json` ([DESK-01]).                                                                             |
+| **Local Dev (`tauri dev`)**                  | **Broken**                                  | **Verified (Config Inspection)**    | `devUrl` port `5173` vs Vite `1420` ([DESK-03]).                                                                       |
+| **Offline School PC Installation**           | **At Risk**                                 | **Theoretical (Config Inspection)** | Missing `bundle.windows.webviewInstallMode` & `nsis.installMode: "currentUser"/"both"` ([DESK-06]).                    |
+| **`.quizx` File Association / Double-Click** | **Partial**                                 | **Theoretical (Code Inspection)**   | Configured in `tauri.conf.json`, but case-sensitive `.quizx` check & no single-instance handler ([DESK-05]).           |
+| **`.quizx` Drag-and-Drop**                   | **Broken in Tauri**                         | **Theoretical (Code Inspection)**   | Uses DOM `DataTransfer` instead of Tauri `onDragDropEvent` ([DESK-04]).                                                |
+| **SQLite Session History**                   | **Partial / Buggy**                         | **Theoretical (Code Inspection)**   | Schema & bundled `rusqlite` are good, but `get_session_detail` returns `0%` accuracy & lacks transactions ([DESK-07]). |
+| **RAM Usage (4–8 GB School PCs)**            | **Good for small quizzes; Risky for media** | **Theoretical (Code Inspection)**   | Good release profile, but Base64 IPC causes 3x–4x RAM spikes on large `.quizx` files ([DESK-08]).                      |
 
 ---
 

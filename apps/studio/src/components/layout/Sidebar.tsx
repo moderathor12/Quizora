@@ -70,9 +70,7 @@ export function Sidebar() {
             key={to}
             to={to}
             end={end}
-            className={({ isActive }) =>
-              `${styles.navItem} ${isActive ? styles.active : ''}`
-            }
+            className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}
           >
             <Icon size={18} className={styles.navIcon} />
             {label}
@@ -86,9 +84,7 @@ export function Sidebar() {
       <div className={styles.footer}>
         <NavLink
           to="/settings"
-          className={({ isActive }) =>
-            `${styles.footerButton} ${isActive ? styles.active : ''}`
-          }
+          className={({ isActive }) => `${styles.footerButton} ${isActive ? styles.active : ''}`}
         >
           <Settings size={16} />
           {t.nav.settings}

@@ -130,7 +130,10 @@ describe('quizx-core package-io', () => {
     expect(compat.compatible).toBe(false);
 
     const quiz = makeSampleQuiz();
-    const buffer = await writeQuizxPackage(quiz, new Map([['assets/images/map.png', new Uint8Array([1])]]));
+    const buffer = await writeQuizxPackage(
+      quiz,
+      new Map([['assets/images/map.png', new Uint8Array([1])]])
+    );
     const zip = await JSZip.loadAsync(buffer);
     const manifest = JSON.parse(await zip.file('manifest.json')!.async('text'));
     manifest.formatVersion = '2.0';
@@ -144,7 +147,10 @@ describe('quizx-core package-io', () => {
 
   it('detects checksum tampering on quiz.json', async () => {
     const quiz = makeSampleQuiz();
-    const buffer = await writeQuizxPackage(quiz, new Map([['assets/images/map.png', new Uint8Array([1])]]));
+    const buffer = await writeQuizxPackage(
+      quiz,
+      new Map([['assets/images/map.png', new Uint8Array([1])]])
+    );
     const zip = await JSZip.loadAsync(buffer);
     const parsedQuiz = JSON.parse(await zip.file('quiz.json')!.async('text')) as Quiz;
     parsedQuiz.title = 'Tampered Title';
@@ -158,7 +164,10 @@ describe('quizx-core package-io', () => {
 
   it('fails closed when checksum is present and hashing is unavailable', async () => {
     const quiz = makeSampleQuiz();
-    const buffer = await writeQuizxPackage(quiz, new Map([['assets/images/map.png', new Uint8Array([1])]]));
+    const buffer = await writeQuizxPackage(
+      quiz,
+      new Map([['assets/images/map.png', new Uint8Array([1])]])
+    );
     const { validation } = await readQuizxPackage(buffer, {
       checksumFn: async () => undefined,
     });
@@ -168,7 +177,10 @@ describe('quizx-core package-io', () => {
 
   it('rejects invalid checksum format in manifest', async () => {
     const quiz = makeSampleQuiz();
-    const buffer = await writeQuizxPackage(quiz, new Map([['assets/images/map.png', new Uint8Array([1])]]));
+    const buffer = await writeQuizxPackage(
+      quiz,
+      new Map([['assets/images/map.png', new Uint8Array([1])]])
+    );
     const zip = await JSZip.loadAsync(buffer);
     const manifest = JSON.parse(await zip.file('manifest.json')!.async('text'));
     manifest.checksum = 'not-a-valid-sha256';
@@ -192,7 +204,9 @@ describe('quizx-core package-io', () => {
     const zipped = zipSync({
       'assets/images/payload.html': new Uint8Array([60, 104, 116, 109, 108, 62]),
     });
-    const { validation } = await readQuizxPackage(zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength));
+    const { validation } = await readQuizxPackage(
+      zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength)
+    );
     expect(validation.valid).toBe(false);
     expect(validation.errors[0]?.code).toBe('UNSAFE_PATH');
   });
@@ -211,7 +225,9 @@ describe('quizx-core package-io', () => {
       files[`assets/images/img-${i}.png`] = new Uint8Array([1]);
     }
     const zipped = zipSync(files, { level: 0 });
-    const { validation } = await readQuizxPackage(zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength));
+    const { validation } = await readQuizxPackage(
+      zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength)
+    );
     expect(validation.valid).toBe(false);
     expect(validation.errors[0]?.code).toBe('TOO_MANY_ENTRIES');
   });
@@ -220,7 +236,9 @@ describe('quizx-core package-io', () => {
     // 2 MB of zeros compresses to ~2 KB (> 100:1 ratio and > 1 MB threshold)
     const bomb = new Uint8Array(2 * 1024 * 1024);
     const zipped = zipSync({ 'assets/images/bomb.png': bomb }, { level: 9 });
-    const { validation } = await readQuizxPackage(zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength));
+    const { validation } = await readQuizxPackage(
+      zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength)
+    );
     expect(validation.valid).toBe(false);
     expect(validation.errors[0]?.code).toBe('COMPRESSION_RATIO_EXCEEDED');
   });
@@ -228,7 +246,9 @@ describe('quizx-core package-io', () => {
   it('rejects JSON entries exceeding MAX_JSON_SIZE_BYTES', async () => {
     const oversizedJson = new Uint8Array(QUIZX_LIMITS.MAX_JSON_SIZE_BYTES + 1024).fill(0x20);
     const zipped = zipSync({ 'quiz.json': oversizedJson }, { level: 0 });
-    const { validation } = await readQuizxPackage(zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength));
+    const { validation } = await readQuizxPackage(
+      zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength)
+    );
     expect(validation.valid).toBe(false);
     expect(validation.errors[0]?.code).toBe('QUIZ_READ_ERROR');
   });
@@ -249,17 +269,26 @@ describe('quizx-core package-io', () => {
         zipped.set(replacement, i);
       }
     }
-    const { validation } = await readQuizxPackage(zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength));
+    const { validation } = await readQuizxPackage(
+      zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength)
+    );
     expect(validation.valid).toBe(false);
     expect(validation.errors[0]?.code).toBe('DUPLICATE_ENTRY');
   });
 
   it('normalizes backslash separators in asset paths and ignores viewerVersion for format check', async () => {
     const quiz = makeSampleQuiz();
-    const validBuf = await writeQuizxPackage(quiz, new Map([['assets/images/map.png', new Uint8Array([1, 2, 3])]]));
+    const validBuf = await writeQuizxPackage(
+      quiz,
+      new Map([['assets/images/map.png', new Uint8Array([1, 2, 3])]])
+    );
     const zipped = zipSync({
-      'manifest.json': new Uint8Array(await (await JSZip.loadAsync(validBuf)).file('manifest.json')!.async('uint8array')),
-      'quiz.json': new Uint8Array(await (await JSZip.loadAsync(validBuf)).file('quiz.json')!.async('uint8array')),
+      'manifest.json': new Uint8Array(
+        await (await JSZip.loadAsync(validBuf)).file('manifest.json')!.async('uint8array')
+      ),
+      'quiz.json': new Uint8Array(
+        await (await JSZip.loadAsync(validBuf)).file('quiz.json')!.async('uint8array')
+      ),
       'assets\\images\\map.png': new Uint8Array([1, 2, 3]),
     });
     const { package: pkg, validation } = await readQuizxPackage(

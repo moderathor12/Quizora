@@ -9,12 +9,14 @@
 ## 1. Executive Summary
 
 Quizora uses a clean offline-first split:
+
 - **Studio (`apps/studio`)** persists canonical `Quiz` documents, binary `MediaAssetRecord` blobs (`ArrayBuffer`), preferences, recent projects, and a singleton local profile in **IndexedDB via Dexie** (`QuizoraStudio` v1).
 - **Viewer (`apps/viewer`)** opens `.quizx` archives (via Rust `zip` in Tauri or `JSZip` in browser) and persists gameplay sessions, participants, and question-level answers in **SQLite** (`quizora.db` via `rusqlite`), with a **`localStorage` fallback** for non-Tauri browser/test environments.
 
 While the core architecture is well-suited for offline classroom use, this audit identified **2 Critical**, **6 High**, **6 Medium**, and **2 Low** severity issues across data integrity, SQLite round-tripping, autosave concurrency, media lifecycle, migrations, and quota/crash resilience.
 
 ### Top Risks
+
 1. **Re-importing a `.quizx` package overwrites existing media assets** in Studio IndexedDB due to shared `mediaAsset.id` primary keys (`quiz-repository.ts`).
 2. **Viewer SQLite `get_session_detail` returns zeroed accuracy/rank/counts and empty per-participant answers**, corrupting Session History display and CSV exports (`commands.rs`).
 3. **Schema & readiness validation omit referential integrity** for `correctAnswerId`, `correctAnswerIds`, `option.mediaId`, duplicate IDs, and actual binary presence in IndexedDB.
@@ -28,6 +30,7 @@ While the core architecture is well-suited for offline classroom use, this audit
 ### Section A: Data Integrity & Referential Consistency
 
 #### F-01: Re-importing a `.quizx` package collides on `mediaAsset.id` primary keys and corrupts existing quizzes
+
 - **Severity:** Critical
 - **Evidence:**
   - `apps/studio/src/services/quiz-repository.ts`: `saveImportedPackage` (lines 208–232)
@@ -44,6 +47,7 @@ While the core architecture is well-suited for offline classroom use, this audit
 ---
 
 #### F-02: Missing referential integrity validation for answer IDs, option media, and duplicate IDs
+
 - **Severity:** High
 - **Evidence:**
   - `packages/quiz-schema/src/quiz.schema.ts`: `MultipleChoiceQuestionSchema` (lines 67–74), `MultipleSelectQuestionSchema` (lines 83–92), `ImageQuestionSchema` (lines 95–104), `MatchingPairsQuestionSchema` (lines 124–127)
@@ -64,6 +68,7 @@ While the core architecture is well-suited for offline classroom use, this audit
 ---
 
 #### F-03: Question reuse & duplication preserve nested option/pair IDs and orphan media references
+
 - **Severity:** High
 - **Evidence:**
   - `apps/studio/src/pages/QuestionLibraryPage.tsx`: `handleCopyToQuiz` (lines 59–74)
@@ -85,6 +90,7 @@ While the core architecture is well-suited for offline classroom use, this audit
 ---
 
 #### F-04: Media binary existence is not verified on export, and `MediaLibraryPage` can break quiz references
+
 - **Severity:** High
 - **Evidence:**
   - `apps/studio/src/services/media-service.ts`: `collectQuizAssetMap` (lines 142–155)
@@ -107,6 +113,7 @@ While the core architecture is well-suited for offline classroom use, this audit
 ### Section B: Viewer SQLite & Session Persistence
 
 #### F-05: `get_session_detail` returns zeroed participant metrics and empty `answers`, breaking Session History and CSV export
+
 - **Severity:** Critical
 - **Evidence:**
   - `apps/viewer/src-tauri/src/commands.rs`: `get_session_detail` (lines 158–244)
@@ -127,6 +134,7 @@ While the core architecture is well-suited for offline classroom use, this audit
 ---
 
 #### F-06: `save_game_session` executes multi-table SQLite writes without a transaction
+
 - **Severity:** High
 - **Evidence:**
   - `apps/viewer/src-tauri/src/commands.rs`: `save_game_session` (lines 65–97)
@@ -143,6 +151,7 @@ While the core architecture is well-suited for offline classroom use, this audit
 ---
 
 #### F-07: SQLite schema & documentation drift and missing foreign key on `participant_id`
+
 - **Severity:** Medium
 - **Evidence:**
   - `apps/viewer/src-tauri/src/db.rs`: lines 24–44
@@ -159,6 +168,7 @@ While the core architecture is well-suited for offline classroom use, this audit
 ---
 
 #### F-08: Unhandled DB initialization panics and N+1 IPC queries in Viewer
+
 - **Severity:** Medium
 - **Evidence:**
   - `apps/viewer/src-tauri/src/main.rs`: lines 22–25 (`expect("Failed to get app data dir")`, `expect("Failed to initialize database")`)
@@ -178,6 +188,7 @@ While the core architecture is well-suited for offline classroom use, this audit
 ### Section C: Studio Autosave, Transactions & Repository Layer
 
 #### F-09: Autosave race condition drops edits made during async `saveNow()`, and no `beforeunload` guard exists
+
 - **Severity:** High
 - **Evidence:**
   - `apps/studio/src/app/editor-store.ts`: `saveNow` (lines 323–334), `markSaved` (lines 336–337), autosave subscription (lines 347–360)
@@ -197,6 +208,7 @@ While the core architecture is well-suited for offline classroom use, this audit
 ---
 
 #### F-10: `saveNow()` and `handleExport()` overwrite `ready` quiz status back to `draft`
+
 - **Severity:** Medium
 - **Evidence:**
   - `apps/studio/src/app/editor-store.ts`: `saveNow` calls `saveQuiz(quiz, true)` (line 328)
@@ -211,6 +223,7 @@ While the core architecture is well-suited for offline classroom use, this audit
 ---
 
 #### F-11: Repository layer lacks a formal storage interface and atomic multi-store writes
+
 - **Severity:** Medium
 - **Evidence:**
   - `apps/studio/src/services/quiz-repository.ts`: `duplicateQuiz` (lines 103–149), `saveImportedPackage` (lines 208–232)
@@ -228,6 +241,7 @@ While the core architecture is well-suited for offline classroom use, this audit
 ### Section D: Migrations, Quotas, IndexedDB Failures, Media & Crash Recovery
 
 #### F-12: No SQLite migration runner and no Quiz document schema migration pipeline
+
 - **Severity:** High
 - **Evidence:**
   - `apps/viewer/src-tauri/src/db.rs`: lines 11–50 (`CREATE TABLE IF NOT EXISTS` only, no `PRAGMA user_version` or migrations table)
@@ -245,6 +259,7 @@ While the core architecture is well-suited for offline classroom use, this audit
 ---
 
 #### F-13: No browser storage quota management, persistent storage request, or `QuotaExceededError` handling
+
 - **Severity:** High
 - **Evidence:**
   - `apps/studio/src/services/media-service.ts`: `storeMediaFile` (lines 70–102)
@@ -265,6 +280,7 @@ While the core architecture is well-suited for offline classroom use, this audit
 ---
 
 #### F-14: `MediaLibraryPage` loads all binary media into memory and leaks Blob URLs
+
 - **Severity:** Medium
 - **Evidence:**
   - `apps/studio/src/pages/MediaLibraryPage.tsx`: lines 13–35 (`getAllMediaRecords()`, `useEffect` cleanup with `[]` deps)
@@ -280,6 +296,7 @@ While the core architecture is well-suited for offline classroom use, this audit
 ---
 
 #### F-15: No workspace backup/restore and no mid-session crash recovery
+
 - **Severity:** Medium
 - **Evidence:**
   - `apps/studio/src/pages/SettingsPage.tsx` (no backup/restore UI)
@@ -297,6 +314,7 @@ While the core architecture is well-suited for offline classroom use, this audit
 ---
 
 #### F-16: No IndexedDB open-failure or multi-tab `versionchange` handling
+
 - **Severity:** Low
 - **Evidence:**
   - `apps/studio/src/services/database.ts`: `QuizoraDatabase` (lines 53–73)
@@ -313,11 +331,13 @@ While the core architecture is well-suited for offline classroom use, this audit
 To support future multi-device or school-server sync **without ever making cloud accounts or internet access mandatory**, Quizora should adopt a **Local-First, Opt-In Sync Adapter** architecture:
 
 ### Core Principles
+
 1. **Local DB is Always Primary:** Studio (IndexedDB) and Viewer (SQLite) read and write exclusively to local storage. Sync is an asynchronous background process, never on the critical path of editing, exporting `.quizx`, or playing a quiz.
 2. **Zero Network by Default:** When no sync provider is configured (default state), the active `SyncAdapter` is `NoOpSyncAdapter`—making zero network requests.
 3. **Portable Identity:** No mandatory login. Sync providers can authenticate independently (e.g., WebDAV/school NAS token, LAN peer pairing code, or optional Quizora Cloud account).
 
 ### Required Data Model Extensions (Non-Breaking)
+
 - **Quiz & Session Records:**
   - `revision: number` (monotonic local increment on each save)
   - `syncVersion?: number` (last acknowledged server/remote revision)
@@ -328,6 +348,7 @@ To support future multi-device or school-server sync **without ever making cloud
   - `sha256: string` (content-addressed hash computed on ingest) — enables deduplication across quizzes and avoids re-uploading unchanged images/videos.
 
 ### Sync Interface & Conflict Resolution
+
 ```ts
 export interface SyncAdapter {
   readonly id: string; // 'noop' | 'folder' | 'lan' | 'cloud'
@@ -337,6 +358,7 @@ export interface SyncAdapter {
   downloadMediaBlob(sha256: string): Promise<ArrayBuffer>;
 }
 ```
+
 - **Conflict Resolution:** Never silently overwrite educator work. Use **Last-Write-Wins for metadata** when non-conflicting, and **Conflict Copy Preservation** (`"<Title> (Conflict Copy - <Device>)"`) when two devices edit the same quiz concurrently (`baseSyncVersion !== remoteSyncVersion`).
 - **Transport Options:** Because the interface is transport-agnostic, the same sync engine can power **Cloud Sync**, **Classroom LAN Sync** (Studio -> Viewer), or **Shared Network Folder / USB Sync** for offline schools.
 
@@ -344,16 +366,16 @@ export interface SyncAdapter {
 
 ## 4. Prioritized Remediation Roadmap
 
-| Priority | ID | Summary | Target Files |
-| :--- | :--- | :--- | :--- |
-| **P0 (Critical)** | **F-01** | Regenerate `mediaAsset.id`s on colliding `.quizx` import + wrap in transaction | `quiz-repository.ts`, `media-service.ts` |
-| **P0 (Critical)** | **F-05** | Populate `rank`, `correctAnswers`, `incorrectAnswers`, `accuracyPercent`, `answers`, `totalQuestions` in `get_session_detail` | `commands.rs`, `db.rs`, `viewer-bridge.ts` |
-| **P1 (High)** | **F-02** | Validate `correctAnswerId(s)`, `option.mediaId`, and ID uniqueness in schema/readiness | `quiz.schema.ts`, `validation.ts` |
-| **P1 (High)** | **F-03** | Clone nested option/pair IDs and media assets on question copy/duplication | `QuestionLibraryPage.tsx`, `editor-store.ts`, `quiz-repository.ts` |
-| **P1 (High)** | **F-04** | Fail export on missing media blobs; sync `MediaLibraryPage` deletes & GC orphaned blobs | `media-service.ts`, `MediaLibraryPage.tsx` |
-| **P1 (High)** | **F-06** | Wrap `save_game_session` in a SQLite transaction | `commands.rs` |
-| **P1 (High)** | **F-09** | Fix autosave `isDirty` race condition with `editRevision` + add `beforeunload` guard | `editor-store.ts`, `EditorLayout.tsx` |
-| **P1 (High)** | **F-12** | Implement `PRAGMA user_version` SQLite migrations & `Quiz` `schemaVersion` migrator | `db.rs`, `quiz-schema` |
-| **P1 (High)** | **F-13** | Request `navigator.storage.persist()`, show quota usage, handle `QuotaExceededError` | `media-service.ts`, `SettingsPage.tsx`, `viewer-bridge.ts` |
-| **P2 (Medium)** | **F-07, F-08, F-10, F-11, F-14, F-15** | Lazy-load session details, graceful DB init error, preserve `ready` status, fix Blob URL leak, add workspace backup/restore & mid-game crash recovery | `main.rs`, `viewer-bridge.ts`, `MediaLibraryPage.tsx`, `SettingsPage.tsx`, `game-store.ts` |
-| **P3 (Low)** | **F-16** | Add IndexedDB `versionchange` and `OpenFailedError` handling | `database.ts`, `App.tsx` |
+| Priority          | ID                                     | Summary                                                                                                                                               | Target Files                                                                               |
+| :---------------- | :------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
+| **P0 (Critical)** | **F-01**                               | Regenerate `mediaAsset.id`s on colliding `.quizx` import + wrap in transaction                                                                        | `quiz-repository.ts`, `media-service.ts`                                                   |
+| **P0 (Critical)** | **F-05**                               | Populate `rank`, `correctAnswers`, `incorrectAnswers`, `accuracyPercent`, `answers`, `totalQuestions` in `get_session_detail`                         | `commands.rs`, `db.rs`, `viewer-bridge.ts`                                                 |
+| **P1 (High)**     | **F-02**                               | Validate `correctAnswerId(s)`, `option.mediaId`, and ID uniqueness in schema/readiness                                                                | `quiz.schema.ts`, `validation.ts`                                                          |
+| **P1 (High)**     | **F-03**                               | Clone nested option/pair IDs and media assets on question copy/duplication                                                                            | `QuestionLibraryPage.tsx`, `editor-store.ts`, `quiz-repository.ts`                         |
+| **P1 (High)**     | **F-04**                               | Fail export on missing media blobs; sync `MediaLibraryPage` deletes & GC orphaned blobs                                                               | `media-service.ts`, `MediaLibraryPage.tsx`                                                 |
+| **P1 (High)**     | **F-06**                               | Wrap `save_game_session` in a SQLite transaction                                                                                                      | `commands.rs`                                                                              |
+| **P1 (High)**     | **F-09**                               | Fix autosave `isDirty` race condition with `editRevision` + add `beforeunload` guard                                                                  | `editor-store.ts`, `EditorLayout.tsx`                                                      |
+| **P1 (High)**     | **F-12**                               | Implement `PRAGMA user_version` SQLite migrations & `Quiz` `schemaVersion` migrator                                                                   | `db.rs`, `quiz-schema`                                                                     |
+| **P1 (High)**     | **F-13**                               | Request `navigator.storage.persist()`, show quota usage, handle `QuotaExceededError`                                                                  | `media-service.ts`, `SettingsPage.tsx`, `viewer-bridge.ts`                                 |
+| **P2 (Medium)**   | **F-07, F-08, F-10, F-11, F-14, F-15** | Lazy-load session details, graceful DB init error, preserve `ready` status, fix Blob URL leak, add workspace backup/restore & mid-game crash recovery | `main.rs`, `viewer-bridge.ts`, `MediaLibraryPage.tsx`, `SettingsPage.tsx`, `game-store.ts` |
+| **P3 (Low)**      | **F-16**                               | Add IndexedDB `versionchange` and `OpenFailedError` handling                                                                                          | `database.ts`, `App.tsx`                                                                   |

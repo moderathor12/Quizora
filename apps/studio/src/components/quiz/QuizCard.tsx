@@ -111,10 +111,18 @@ export function QuizCard({ record, onEdit, onDelete, onDuplicate }: QuizCardProp
                 <button className={styles.contextMenuItem} onClick={handleEdit} role="menuitem">
                   <Edit2 size={14} /> Edit
                 </button>
-                <button className={styles.contextMenuItem} onClick={handleDuplicate} role="menuitem">
+                <button
+                  className={styles.contextMenuItem}
+                  onClick={handleDuplicate}
+                  role="menuitem"
+                >
                   <Copy size={14} /> Duplicate
                 </button>
-                <button className={styles.contextMenuItem} onClick={() => void handleExport()} role="menuitem">
+                <button
+                  className={styles.contextMenuItem}
+                  onClick={() => void handleExport()}
+                  role="menuitem"
+                >
                   <Download size={14} /> Export .quizx
                 </button>
                 <div className={styles.contextMenuDivider} />

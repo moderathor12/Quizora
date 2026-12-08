@@ -10,74 +10,79 @@
 
 Quizora’s architecture is well-aligned with local-first privacy principles: there are no user accounts, no analytics/telemetry SDKs, and React’s JSX escaping prevents classic HTML/XSS injection across Studio and Viewer. However, the source-level review identified **2 Critical**, **4 High**, **4 Medium**, and **2 Low** findings that undermine the guarantees in [`docs/SECURITY.md`](file:///c:/Users/gulnar/Downloads/Quizora/docs/SECURITY.md):
 
-| Severity | Count | Key Themes |
-| :--- | :---: | :--- |
-| **Critical** | 2 | Pre-check decompression/allocation (ZIP bomb DoS) in TS & Rust; Tauri `fs` scope `"**"` with missing v2 `capabilities/*.json` |
-| **High** | 4 | Rust/TS `.quizx` format & validation divergence; MIME spoofing & unverified extracted asset sizes; optional/skippable checksums & duplicate ZIP entries; external Google Fonts requests & missing CSP in Studio |
-| **Medium** | 4 | CSV formula injection in session export; unprompted overwrite in `export_csv_file`; plaintext student PII without bulk-purge controls; `'unsafe-inline'` in Tauri CSP |
-| **Low** | 2 | Unbounded string/question counts in `QuizSchema`; XSS posture verified safe (with hardening notes) |
+| Severity     | Count | Key Themes                                                                                                                                                                                                      |
+| :----------- | :---: | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Critical** |   2   | Pre-check decompression/allocation (ZIP bomb DoS) in TS & Rust; Tauri `fs` scope `"**"` with missing v2 `capabilities/*.json`                                                                                   |
+| **High**     |   4   | Rust/TS `.quizx` format & validation divergence; MIME spoofing & unverified extracted asset sizes; optional/skippable checksums & duplicate ZIP entries; external Google Fonts requests & missing CSP in Studio |
+| **Medium**   |   4   | CSV formula injection in session export; unprompted overwrite in `export_csv_file`; plaintext student PII without bulk-purge controls; `'unsafe-inline'` in Tauri CSP                                           |
+| **Low**      |   2   | Unbounded string/question counts in `QuizSchema`; XSS posture verified safe (with hardening notes)                                                                                                              |
 
 ### Compliance Against `docs/SECURITY.md`
 
-| Security/Privacy Claim (`docs/SECURITY.md`) | Status | Notes |
-| :--- | :---: | :--- |
-| Zero mandatory accounts | **Pass** | No authentication or cloud account flows exist. |
-| Zero hidden telemetry / automatic network transmission | **Partial Fail** | Studio `index.html` loads Google Fonts (`fonts.googleapis.com`, `fonts.gstatic.com`) automatically. |
-| Viewer runs 100% offline after installation | **Pass** | No external network calls in Viewer source; `tauri.conf.json` `devUrl` is dev-only. |
-| Path traversal prevention | **Partial Fail** | TS `isSafePath` is strict; Rust `is_safe_path` allows arbitrary root/nested paths and drive-letter edge cases. |
-| ZIP bomb protection (500 MB / 1 GB / 10 MB / 1,000 entries) | **Fail** | Limits are checked *after* full file read or full entry decompression in both TS and Rust. |
-| Strict schema & MIME validation | **Partial Fail** | Rust `open_quizx_package` skips `QuizSchema` and `validateMediaAsset`; no magic-byte checks anywhere. |
-| No code execution | **Pass** | No `eval`, `Function`, `innerHTML`, or `dangerouslySetInnerHTML` found. |
-| SHA-256 checksum verification | **Partial Fail** | Optional in both runtimes; silently skipped in TS when `crypto.subtle` is unavailable. |
+| Security/Privacy Claim (`docs/SECURITY.md`)                 |      Status      | Notes                                                                                                          |
+| :---------------------------------------------------------- | :--------------: | :------------------------------------------------------------------------------------------------------------- |
+| Zero mandatory accounts                                     |     **Pass**     | No authentication or cloud account flows exist.                                                                |
+| Zero hidden telemetry / automatic network transmission      | **Partial Fail** | Studio `index.html` loads Google Fonts (`fonts.googleapis.com`, `fonts.gstatic.com`) automatically.            |
+| Viewer runs 100% offline after installation                 |     **Pass**     | No external network calls in Viewer source; `tauri.conf.json` `devUrl` is dev-only.                            |
+| Path traversal prevention                                   | **Partial Fail** | TS `isSafePath` is strict; Rust `is_safe_path` allows arbitrary root/nested paths and drive-letter edge cases. |
+| ZIP bomb protection (500 MB / 1 GB / 10 MB / 1,000 entries) |     **Fail**     | Limits are checked _after_ full file read or full entry decompression in both TS and Rust.                     |
+| Strict schema & MIME validation                             | **Partial Fail** | Rust `open_quizx_package` skips `QuizSchema` and `validateMediaAsset`; no magic-byte checks anywhere.          |
+| No code execution                                           |     **Pass**     | No `eval`, `Function`, `innerHTML`, or `dangerouslySetInnerHTML` found.                                        |
+| SHA-256 checksum verification                               | **Partial Fail** | Optional in both runtimes; silently skipped in TS when `crypto.subtle` is unavailable.                         |
 
 ---
 
 ## 2. Threat Model
 
 ### 2.1 Assets
+
 1. **Educator & Student Local Data:** Quiz drafts and media in Studio IndexedDB (`QuizoraStudio`); student/participant names, scores, response times, and answers in Viewer SQLite (`quizora.db`) and `localStorage`.
 2. **Host Filesystem & OS Integrity:** User files outside Quizora’s app data directory (exposed via Tauri `fs` plugin and IPC commands).
 3. **Application Availability & Memory:** Browser tab / Tauri WebView and Rust process RAM/CPU.
 4. **Exported Reports:** CSV session reports opened in desktop spreadsheet software (Excel, LibreOffice Calc).
 
 ### 2.2 Trust Boundaries
+
 - **TB-1: Untrusted `.quizx` Package → Parser (`quizx-core` / `quizx.rs`):** Any `.quizx` file opened via drag-and-drop, file picker, or OS file association is untrusted input.
 - **TB-2: Tauri WebView (Frontend) ↔ Rust Backend (IPC):** Commands (`open_quizx_file`, `save_game_session`, `export_csv_file`, etc.) and Tauri plugins (`fs`, `dialog`, `shell`).
 - **TB-3: Quiz/Participant Text → UI & CSV Export:** Quiz content from `.quizx` and participant names entered during gameplay.
 - **TB-4: Studio/Viewer Web Context → External Network:** Browser origins serving Studio/Viewer.
 
 ### 2.3 Threat Actors & Mitigations
-| Threat Actor | Primary Vectors | Current Controls | Required Mitigations |
-| :--- | :--- | :--- | :--- |
-| **Malicious `.quizx` Author** | ZIP bombs, spoofed ZIP headers, path traversal, duplicate entries, MIME spoofing, malformed JSON, schema bypass | `QUIZX_LIMITS`, `isSafePath` (TS), Zod schemas, React JSX escaping | Streaming bounded decompression, header-independent byte counting, unified Rust/TS validation, magic-byte checks, mandatory checksums |
-| **Compromised WebView / XSS** | Abusing Tauri `fs` plugin (`"**"`) or `open_quizx_file` to read arbitrary host files | `script-src 'self'` in Tauri CSP | Tauri v2 `capabilities/*.json` least-privilege scopes, remove `"**"`, canonicalize/restrict paths in Rust |
-| **Malicious Participant (Classroom)** | Entering spreadsheet formulas (`=CMD|...`) as player name | Double-quote CSV escaping only | Prefix-escape formula triggers (`=`, `+`, `-`, `@`, `\t`, `\r`) in `resultsToCSV` |
-| **Network Observer / Third-Party CDN** | Passive IP/header collection via Studio Google Fonts requests | None in Studio | Self-host `Inter` font locally; add strict CSP to `apps/studio/index.html` |
+
+| Threat Actor                           | Primary Vectors                                                                                                 | Current Controls                                                   | Required Mitigations                                                                                                                  |
+| :------------------------------------- | :-------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| **Malicious `.quizx` Author**          | ZIP bombs, spoofed ZIP headers, path traversal, duplicate entries, MIME spoofing, malformed JSON, schema bypass | `QUIZX_LIMITS`, `isSafePath` (TS), Zod schemas, React JSX escaping | Streaming bounded decompression, header-independent byte counting, unified Rust/TS validation, magic-byte checks, mandatory checksums |
+| **Compromised WebView / XSS**          | Abusing Tauri `fs` plugin (`"**"`) or `open_quizx_file` to read arbitrary host files                            | `script-src 'self'` in Tauri CSP                                   | Tauri v2 `capabilities/*.json` least-privilege scopes, remove `"**"`, canonicalize/restrict paths in Rust                             |
+| **Malicious Participant (Classroom)**  | Entering spreadsheet formulas (`=CMD                                                                            | ...`) as player name                                               | Double-quote CSV escaping only                                                                                                        | Prefix-escape formula triggers (`=`, `+`, `-`, `@`, `\t`, `\r`) in `resultsToCSV` |
+| **Network Observer / Third-Party CDN** | Passive IP/header collection via Studio Google Fonts requests                                                   | None in Studio                                                     | Self-host `Inter` font locally; add strict CSP to `apps/studio/index.html`                                                            |
 
 ---
 
 ## 3. Detailed Findings
 
 ### SEC-01: Unbounded Decompression & Memory Exhaustion Before Size Checks (ZIP Bomb Exposure)
+
 - **Severity:** **Critical**
 - **Evidence:**
   - [`packages/quizx-core/src/package-io.ts`](file:///c:/Users/gulnar/Downloads/Quizora/packages/quizx-core/src/package-io.ts) — `readQuizxPackage` (lines 61, 74, 129–132, 194–197, 290–305)
   - [`apps/viewer/src-tauri/src/quizx.rs`](file:///c:/Users/gulnar/Downloads/Quizora/apps/viewer/src-tauri/src/quizx.rs) — `open_quizx_package` (lines 46–55, 88–95, 99–108, 156–160)
   - [`apps/viewer/src/services/viewer-bridge.ts`](file:///c:/Users/gulnar/Downloads/Quizora/apps/viewer/src/services/viewer-bridge.ts) — `openQuizxByPath` (lines 91–107), `pickQuizxFileDialog` (line 178)
 - **Description:**
-  1. **TypeScript (`readQuizxPackage`):** `manifestFile.async('text')` (line 129), `quizFile.async('text')` (line 194), and `zipEntry.async('uint8array')` (line 290) fully decompress each ZIP entry into memory *before* checking `manifestText.length > MAX_JSON_SIZE_BYTES`, `quizText.length > MAX_JSON_SIZE_BYTES`, or `totalUncompressed > MAX_UNCOMPRESSED_SIZE_BYTES`. Additionally, `manifest.json` and `quiz.json` sizes are not included in `totalUncompressed`.
-  2. **Rust (`open_quizx_package`):** `std::fs::read(path)` (line 46) reads the entire file into RAM *before* checking `file_data.len() > MAX_COMPRESSED_BYTES` (line 53). Inside the loop, `total_uncompressed += entry.size()` (line 88) trusts the attacker-controlled ZIP header's declared uncompressed size, then calls `entry.read_to_end(&mut data)` (line 94) with no streaming byte limit. `MAX_JSON_BYTES` (lines 99, 105) is also checked *after* `read_to_end`.
+  1. **TypeScript (`readQuizxPackage`):** `manifestFile.async('text')` (line 129), `quizFile.async('text')` (line 194), and `zipEntry.async('uint8array')` (line 290) fully decompress each ZIP entry into memory _before_ checking `manifestText.length > MAX_JSON_SIZE_BYTES`, `quizText.length > MAX_JSON_SIZE_BYTES`, or `totalUncompressed > MAX_UNCOMPRESSED_SIZE_BYTES`. Additionally, `manifest.json` and `quiz.json` sizes are not included in `totalUncompressed`.
+  2. **Rust (`open_quizx_package`):** `std::fs::read(path)` (line 46) reads the entire file into RAM _before_ checking `file_data.len() > MAX_COMPRESSED_BYTES` (line 53). Inside the loop, `total_uncompressed += entry.size()` (line 88) trusts the attacker-controlled ZIP header's declared uncompressed size, then calls `entry.read_to_end(&mut data)` (line 94) with no streaming byte limit. `MAX_JSON_BYTES` (lines 99, 105) is also checked _after_ `read_to_end`.
   3. **IPC Memory Amplification:** Rust holds all assets in `asset_map`, Base64-encodes them (+33%) into `assets_base64`, serializes them into JSON over IPC, and `viewer-bridge.ts` decodes them via `atob` + `Uint8Array`, multiplying peak RAM by 3x–4x.
 - **Impact:** A crafted small `.quizx` file (ZIP bomb or spoofed `entry.size()`) or an oversized file can exhaust browser/WebView/Rust memory, crashing the application (Denial of Service).
 - **Recommended Solution:**
-  - **Rust:** Check `std::fs::metadata(path)?.len() <= MAX_COMPRESSED_BYTES` *before* opening; open via `BufReader<File>` instead of `std::fs::read`. Wrap each `entry` in `entry.take(remaining_budget + 1)` and enforce `MAX_JSON_BYTES` / `MAX_UNCOMPRESSED_SIZE_BYTES` *during* streaming read, aborting immediately if `bytes_read > limit`. Stream or serve assets via a custom Tauri protocol or temp-file/asset-handle instead of Base64 JSON IPC.
-  - **TypeScript:** Check `file.size <= MAX_COMPRESSED_SIZE_BYTES` *before* calling `file.arrayBuffer()`. Replace `JSZip` full-entry `async()` calls with streaming decompression (e.g., `fflate` `Unzip` with per-chunk byte accounting) that aborts as soon as `MAX_JSON_SIZE_BYTES` or `MAX_UNCOMPRESSED_SIZE_BYTES` is exceeded. Count `manifest.json` and `quiz.json` toward `totalUncompressed`.
+  - **Rust:** Check `std::fs::metadata(path)?.len() <= MAX_COMPRESSED_BYTES` _before_ opening; open via `BufReader<File>` instead of `std::fs::read`. Wrap each `entry` in `entry.take(remaining_budget + 1)` and enforce `MAX_JSON_BYTES` / `MAX_UNCOMPRESSED_SIZE_BYTES` _during_ streaming read, aborting immediately if `bytes_read > limit`. Stream or serve assets via a custom Tauri protocol or temp-file/asset-handle instead of Base64 JSON IPC.
+  - **TypeScript:** Check `file.size <= MAX_COMPRESSED_SIZE_BYTES` _before_ calling `file.arrayBuffer()`. Replace `JSZip` full-entry `async()` calls with streaming decompression (e.g., `fflate` `Unzip` with per-chunk byte accounting) that aborts as soon as `MAX_JSON_SIZE_BYTES` or `MAX_UNCOMPRESSED_SIZE_BYTES` is exceeded. Count `manifest.json` and `quiz.json` toward `totalUncompressed`.
 - **Dependencies:** `fflate` (or streaming ZIP reader) for `quizx-core`; custom Tauri asset protocol or chunked binary IPC for Viewer.
 - **Validation Approach:** Unit tests with a synthetic high-ratio deflate stream and a ZIP with spoofed `uncompressed_size` header; assert parser aborts before allocating beyond the configured budget.
 
 ---
 
 ### SEC-02: Overly Permissive Tauri Filesystem Scope (`"**"`) and Missing Tauri v2 Capabilities
+
 - **Severity:** **Critical**
 - **Evidence:**
   - [`apps/viewer/src-tauri/tauri.conf.json`](file:///c:/Users/gulnar/Downloads/Quizora/apps/viewer/src-tauri/tauri.conf.json) (lines 29–38: `"fs": { "scope": { "allow": ["**"] } }`)
@@ -96,6 +101,7 @@ Quizora’s architecture is well-aligned with local-first privacy principles: th
 ---
 
 ### SEC-03: Rust vs. TypeScript `.quizx` Validation & Format Divergence (Schema, Path Traversal, Version Bypass)
+
 - **Severity:** **High**
 - **Evidence:**
   - [`apps/viewer/src-tauri/src/quizx.rs`](file:///c:/Users/gulnar/Downloads/Quizora/apps/viewer/src-tauri/src/quizx.rs) — `is_safe_path` (lines 21–37), `open_quizx_package` (lines 78–86, 122–138, 153–154)
@@ -118,6 +124,7 @@ Quizora’s architecture is well-aligned with local-first privacy principles: th
 ---
 
 ### SEC-04: Missing Magic-Byte Inspection & Actual-vs-Declared Asset Size Verification
+
 - **Severity:** **High**
 - **Evidence:**
   - [`packages/quiz-schema/src/validation.ts`](file:///c:/Users/gulnar/Downloads/Quizora/packages/quiz-schema/src/validation.ts) — `validateMediaAsset` (lines 132–162)
@@ -139,6 +146,7 @@ Quizora’s architecture is well-aligned with local-first privacy principles: th
 ---
 
 ### SEC-05: Optional/Skippable Integrity Checksums and Duplicate ZIP Entry Handling
+
 - **Severity:** **High**
 - **Evidence:**
   - [`packages/quizx-core/src/package-io.ts`](file:///c:/Users/gulnar/Downloads/Quizora/packages/quizx-core/src/package-io.ts) — `computeSha256Hex` (lines 20–29), checksum check (lines 210–228)
@@ -157,6 +165,7 @@ Quizora’s architecture is well-aligned with local-first privacy principles: th
 ---
 
 ### SEC-06: External Network Requests (Google Fonts) & Missing CSP in Studio
+
 - **Severity:** **High**
 - **Evidence:**
   - [`apps/studio/index.html`](file:///c:/Users/gulnar/Downloads/Quizora/apps/studio/index.html) (lines 10–15: `https://fonts.googleapis.com`, `https://fonts.gstatic.com`)
@@ -173,6 +182,7 @@ Quizora’s architecture is well-aligned with local-first privacy principles: th
 ---
 
 ### SEC-07: CSV Formula Injection in Session Results Export
+
 - **Severity:** **Medium**
 - **Evidence:**
   - [`packages/game-core/src/results.ts`](file:///c:/Users/gulnar/Downloads/Quizora/packages/game-core/src/results.ts) — `resultsToCSV` (lines 78–90)
@@ -187,6 +197,7 @@ Quizora’s architecture is well-aligned with local-first privacy principles: th
 ---
 
 ### SEC-08: Unsanitized Auto-Write to Downloads in `export_csv_file`
+
 - **Severity:** **Medium**
 - **Evidence:**
   - [`apps/viewer/src-tauri/src/commands.rs`](file:///c:/Users/gulnar/Downloads/Quizora/apps/viewer/src-tauri/src/commands.rs) — `export_csv_file` (lines 258–277)
@@ -201,6 +212,7 @@ Quizora’s architecture is well-aligned with local-first privacy principles: th
 ---
 
 ### SEC-09: Plaintext Student PII Storage & Missing Bulk Data Purge Controls
+
 - **Severity:** **Medium**
 - **Evidence:**
   - [`apps/viewer/src-tauri/src/db.rs`](file:///c:/Users/gulnar/Downloads/Quizora/apps/viewer/src-tauri/src/db.rs) — `sessions`, `session_participants`, `question_results`
@@ -217,6 +229,7 @@ Quizora’s architecture is well-aligned with local-first privacy principles: th
 ---
 
 ### SEC-10: Tauri CSP Permits `'unsafe-inline'` Styles
+
 - **Severity:** **Medium**
 - **Evidence:**
   - [`apps/viewer/src-tauri/tauri.conf.json`](file:///c:/Users/gulnar/Downloads/Quizora/apps/viewer/src-tauri/tauri.conf.json) (line 26: `style-src 'self' 'unsafe-inline'`)
@@ -231,6 +244,7 @@ Quizora’s architecture is well-aligned with local-first privacy principles: th
 ---
 
 ### SEC-11: Unbounded String & Question Array Sizes in `QuizSchema` (DOM/UI DoS)
+
 - **Severity:** **Low**
 - **Evidence:**
   - [`packages/quiz-schema/src/quiz.schema.ts`](file:///c:/Users/gulnar/Downloads/Quizora/packages/quiz-schema/src/quiz.schema.ts) (lines 32, 55, 61, 111)
@@ -245,6 +259,7 @@ Quizora’s architecture is well-aligned with local-first privacy principles: th
 ---
 
 ### SEC-12: XSS / HTML Injection Posture in Quiz Content (Verified Safe)
+
 - **Severity:** **Low (Informational / Verified)**
 - **Evidence:**
   - Repository-wide search across `apps/studio/src`, `apps/viewer/src`, and `packages/` found **0** uses of `dangerouslySetInnerHTML`, `innerHTML`, `eval()`, `new Function()`, or `document.write()`.

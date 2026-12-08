@@ -46,7 +46,11 @@ function sanitizeFilename(name: string): string {
   return name.replace(/[^a-zA-Z0-9._-]/g, '_');
 }
 
-export function validateMediaFile(file: File): { valid: boolean; type?: MediaType; error?: string } {
+export function validateMediaFile(file: File): {
+  valid: boolean;
+  type?: MediaType;
+  error?: string;
+} {
   const type = detectMediaType(file.type);
   if (!type) {
     return {

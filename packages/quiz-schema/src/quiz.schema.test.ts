@@ -87,8 +87,20 @@ describe('validateQuiz', () => {
     const result = validateQuiz(
       makeValidQuiz({
         mediaAssets: [
-          { id: dupId, type: 'image', path: 'assets/images/a.png', mimeType: 'image/png', sizeBytes: 10 },
-          { id: dupId, type: 'image', path: 'assets/images/b.png', mimeType: 'image/png', sizeBytes: 10 },
+          {
+            id: dupId,
+            type: 'image',
+            path: 'assets/images/a.png',
+            mimeType: 'image/png',
+            sizeBytes: 10,
+          },
+          {
+            id: dupId,
+            type: 'image',
+            path: 'assets/images/b.png',
+            mimeType: 'image/png',
+            sizeBytes: 10,
+          },
         ],
       })
     );

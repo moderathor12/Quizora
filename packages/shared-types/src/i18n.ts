@@ -315,7 +315,8 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDictionary> = {
       recentQuizzes: 'Son viktorinalar',
       viewAll: 'Hamısına bax →',
       noQuizzesTitle: 'Hələ viktorina yoxdur',
-      noQuizzesDesc: 'İlk viktorinanızı yaradın və oflayn oynamaq üçün .quizx faylı kimi ixrac edin.',
+      noQuizzesDesc:
+        'İlk viktorinanızı yaradın və oflayn oynamaq üçün .quizx faylı kimi ixrac edin.',
       createFirstQuiz: 'İlk viktorinanı yarat',
     },
     editor: {

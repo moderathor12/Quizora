@@ -62,8 +62,7 @@ export function parseQuestion(data: unknown): Question {
 
 // ─── Specific question type validators ────────────────────────────────────────
 
-export const validateMultipleChoice = (d: unknown) =>
-  MultipleChoiceQuestionSchema.safeParse(d);
+export const validateMultipleChoice = (d: unknown) => MultipleChoiceQuestionSchema.safeParse(d);
 export const validateTrueFalse = (d: unknown) => TrueFalseQuestionSchema.safeParse(d);
 export const validateMultipleSelect = (d: unknown) => MultipleSelectQuestionSchema.safeParse(d);
 export const validateImageQuestion = (d: unknown) => ImageQuestionSchema.safeParse(d);

@@ -29,38 +29,39 @@ However, the audit identified **16 actionable frontend engineering findings** ac
 
 `pnpm` was not available on `PATH` in this shell, so each workspace package script was executed directly via `npm --prefix <pkg> run <script>` (read-only checks, no edits):
 
-| Package | Command | Exit Code | Result Summary |
-| :--- | :--- | :---: | :--- |
-| `@quizora/shared-types` | `npm --prefix packages\shared-types run typecheck` | `0` | Passed (`tsc --noEmit`) |
-| `@quizora/ui` | `npm --prefix packages\ui run typecheck` | `0` | Passed (`tsc --noEmit`) |
-| `@quizora/studio` | `npm --prefix apps\studio run typecheck` | `0` | Passed (`tsc --noEmit`) |
-| `@quizora/viewer` | `npm --prefix apps\viewer run typecheck` | `0` | Passed (`tsc --noEmit`) |
-| `@quizora/studio` | `npm --prefix apps\studio run lint` | `0` | Passed (`eslint src --ext ts,tsx --report-unused-disable-directives --max-warnings 0`) |
-| `@quizora/viewer` | `npm --prefix apps\viewer run lint` | `0` | Passed (`eslint src --ext ts,tsx --report-unused-disable-directives --max-warnings 0`) |
-| `@quizora/shared-types` | `npm --prefix packages\shared-types run test` | `0` | `1` test file, `2/2` tests passed |
-| `@quizora/studio` | `npm --prefix apps\studio run test` | `0` | `1` test file, `3/3` tests passed (emits React Router v6 `v7_startTransition` and `v7_relativeSplatPath` future flag warnings) |
-| `@quizora/viewer` | `npm --prefix apps\viewer run test` | `0` | `1` test file, `2/2` tests passed |
+| Package                 | Command                                            | Exit Code | Result Summary                                                                                                                 |
+| :---------------------- | :------------------------------------------------- | :-------: | :----------------------------------------------------------------------------------------------------------------------------- |
+| `@quizora/shared-types` | `npm --prefix packages\shared-types run typecheck` |    `0`    | Passed (`tsc --noEmit`)                                                                                                        |
+| `@quizora/ui`           | `npm --prefix packages\ui run typecheck`           |    `0`    | Passed (`tsc --noEmit`)                                                                                                        |
+| `@quizora/studio`       | `npm --prefix apps\studio run typecheck`           |    `0`    | Passed (`tsc --noEmit`)                                                                                                        |
+| `@quizora/viewer`       | `npm --prefix apps\viewer run typecheck`           |    `0`    | Passed (`tsc --noEmit`)                                                                                                        |
+| `@quizora/studio`       | `npm --prefix apps\studio run lint`                |    `0`    | Passed (`eslint src --ext ts,tsx --report-unused-disable-directives --max-warnings 0`)                                         |
+| `@quizora/viewer`       | `npm --prefix apps\viewer run lint`                |    `0`    | Passed (`eslint src --ext ts,tsx --report-unused-disable-directives --max-warnings 0`)                                         |
+| `@quizora/shared-types` | `npm --prefix packages\shared-types run test`      |    `0`    | `1` test file, `2/2` tests passed                                                                                              |
+| `@quizora/studio`       | `npm --prefix apps\studio run test`                |    `0`    | `1` test file, `3/3` tests passed (emits React Router v6 `v7_startTransition` and `v7_relativeSplatPath` future flag warnings) |
+| `@quizora/viewer`       | `npm --prefix apps\viewer run test`                |    `0`    | `1` test file, `2/2` tests passed                                                                                              |
 
 ---
 
 ## 3. Architecture Overview
 
-| Layer | `apps/studio` | `apps/viewer` |
-| :--- | :--- | :--- |
-| **Routing / Navigation** | `HashRouter` (`react-router-dom` v6) in `src/app/App.tsx` | State-driven screen/phase switching in `src/app/App.tsx` (`phase` + `screen`) |
-| **State Management** | `useEditorStore` (Zustand + `subscribeWithSelector`), `useI18nStore` | `useGameStore` (Zustand), `useViewerStore` (Zustand) |
-| **Persistence** | IndexedDB via Dexie (`src/services/database.ts`, `quiz-repository.ts`, `media-service.ts`) | Tauri IPC (`invoke`) with `localStorage` fallback (`src/services/viewer-bridge.ts`) |
-| **Shared Packages** | `@quizora/ui`, `@quizora/shared-types`, `@quizora/quiz-schema`, `@quizora/quizx-core`, `@quizora/game-core` | Same |
+| Layer                    | `apps/studio`                                                                                               | `apps/viewer`                                                                       |
+| :----------------------- | :---------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| **Routing / Navigation** | `HashRouter` (`react-router-dom` v6) in `src/app/App.tsx`                                                   | State-driven screen/phase switching in `src/app/App.tsx` (`phase` + `screen`)       |
+| **State Management**     | `useEditorStore` (Zustand + `subscribeWithSelector`), `useI18nStore`                                        | `useGameStore` (Zustand), `useViewerStore` (Zustand)                                |
+| **Persistence**          | IndexedDB via Dexie (`src/services/database.ts`, `quiz-repository.ts`, `media-service.ts`)                  | Tauri IPC (`invoke`) with `localStorage` fallback (`src/services/viewer-bridge.ts`) |
+| **Shared Packages**      | `@quizora/ui`, `@quizora/shared-types`, `@quizora/quiz-schema`, `@quizora/quizx-core`, `@quizora/game-core` | Same                                                                                |
 
 ---
 
 ## 4. Detailed Findings
 
 ### FE-01: Broken Autosave Debounce, In-Flight Dirty Race, and Hardcoded `isDraft: true`
+
 - **Severity:** High
 - **Evidence:** `apps/studio/src/app/editor-store.ts` (`useEditorStore.subscribe` lines 347–360; `saveNow` lines 323–334; `markSaved` line 337; `pushHistory` lines 51–60)
 - **Description:**
-  1. The autosave subscription watches only `(state) => state.isDirty`. Once `isDirty` transitions from `false` to `true`, subsequent edits keep `isDirty === true`, so the subscriber callback never fires again. Thus `autosaveTimer` is **not debounced** across keystrokes—it fires 1,200 ms after the *first* edit while the user may still be typing.
+  1. The autosave subscription watches only `(state) => state.isDirty`. Once `isDirty` transitions from `false` to `true`, subsequent edits keep `isDirty === true`, so the subscriber callback never fires again. Thus `autosaveTimer` is **not debounced** across keystrokes—it fires 1,200 ms after the _first_ edit while the user may still be typing.
   2. When `saveNow()` runs asynchronously, `markSaved()` unconditionally sets `isDirty: false`. Any edits made while `saveQuiz()` is in flight are silently marked clean and never autosaved until another edit occurs.
   3. `saveNow()` calls `saveQuiz(quiz, true)`, hardcoding `isDraft = true` even if the loaded quiz previously had `status: 'ready'` / `isDraft: false`.
   4. `pushHistory` records a snapshot on every single `onChange` character in `updateQuizMeta` / `updateQuestion`, filling the 40-entry undo stack in 40 keystrokes.
@@ -76,6 +77,7 @@ However, the audit identified **16 actionable frontend engineering findings** ac
 ---
 
 ### FE-02: Incomplete & Disconnected EN/AZ Localization (`i18n`)
+
 - **Severity:** High
 - **Evidence:**
   - `packages/shared-types/src/i18n.ts` (`TRANSLATIONS.en` and `TRANSLATIONS.az`, 400 lines)
@@ -96,6 +98,7 @@ However, the audit identified **16 actionable frontend engineering findings** ac
 ---
 
 ### FE-03: Viewer Ignores `quiz.settings` (Theme, Shuffle Answers, Reveal Flags) & Missing Self-Paced UI
+
 - **Severity:** High
 - **Evidence:**
   - `apps/viewer/src/screens/GameplayScreen.tsx` (`MCInput` lines 232–252, `MSInput` lines 273–308, `QuestionReveal` lines 403–484, explanation lines 192–196, `handleNext` lines 85–91)
@@ -119,6 +122,7 @@ However, the audit identified **16 actionable frontend engineering findings** ac
 ---
 
 ### FE-04: Missing React Error Boundaries & Unhandled Async Errors
+
 - **Severity:** High
 - **Evidence:**
   - `apps/studio/src/app/App.tsx`, `apps/studio/src/main.tsx`
@@ -139,6 +143,7 @@ However, the audit identified **16 actionable frontend engineering findings** ac
 ---
 
 ### FE-05: Blob URL Memory Leak in `MediaLibraryPage`
+
 - **Severity:** High
 - **Evidence:** `apps/studio/src/pages/MediaLibraryPage.tsx` (`load` and `useEffect`, lines 13–35)
 - **Description:**
@@ -151,6 +156,7 @@ However, the audit identified **16 actionable frontend engineering findings** ac
 ---
 
 ### FE-06: Shallow Question Cloning Drops Media on Copy & Shares Nested References
+
 - **Severity:** High
 - **Evidence:**
   - `apps/studio/src/pages/QuestionLibraryPage.tsx` (`handleCopyToQuiz`, lines 59–74)
@@ -168,6 +174,7 @@ However, the audit identified **16 actionable frontend engineering findings** ac
 ---
 
 ### FE-07: Viewer `HomeScreen` Recent Quizzes Broken in Browser Mode & Synchronous `localStorage` Read per Render
+
 - **Severity:** Medium
 - **Evidence:** `apps/viewer/src/screens/HomeScreen.tsx` (lines 17, 106–115); `apps/viewer/src/services/viewer-bridge.ts` (lines 142–155, 100–140)
 - **Description:**
@@ -181,6 +188,7 @@ However, the audit identified **16 actionable frontend engineering findings** ac
 ---
 
 ### FE-08: `QuizPreviewModal` Media Type Bug, Unhandled Timer Expiry, and Unshuffled Matching Options
+
 - **Severity:** Medium
 - **Evidence:** `apps/studio/src/components/editor/QuizPreviewModal.tsx` (lines 49–66, 314–320, 473–477)
 - **Description:**
@@ -196,6 +204,7 @@ However, the audit identified **16 actionable frontend engineering findings** ac
 ---
 
 ### FE-09: Modals Lack Escape Key & Focus Management; Native `window.confirm` / `window.alert` Usage
+
 - **Severity:** Medium
 - **Evidence:**
   - `packages/ui/src/ConfirmDialog.tsx` (lines 12–110) — never imported anywhere in `studio` or `viewer`
@@ -212,6 +221,7 @@ However, the audit identified **16 actionable frontend engineering findings** ac
 ---
 
 ### FE-10: Duplicated Logic Across Components (Option Editors, Blob URL Loaders, File Pickers, `.quizx` Download)
+
 - **Severity:** Medium
 - **Evidence:**
   - `apps/studio/src/components/editor/QuestionEditor.tsx`: `MultipleChoiceEditor` (lines 149–224) and `ImageQuestionEditor` (lines 338–429) duplicate identical `addOption`, `updateOption`, `removeOption`, and option-list JSX.
@@ -230,6 +240,7 @@ However, the audit identified **16 actionable frontend engineering findings** ac
 ---
 
 ### FE-11: Bundle Splitting & Frontend Performance Gaps
+
 - **Severity:** Medium
 - **Evidence:**
   - `apps/studio/src/app/App.tsx` (lines 3–10) & `apps/studio/src/components/editor/EditorLayout.tsx` (line 29)
@@ -250,6 +261,7 @@ However, the audit identified **16 actionable frontend engineering findings** ac
 ---
 
 ### FE-12: Uncleaned `setTimeout` & Missing Cleanup on Unmount in `SettingsPage`
+
 - **Severity:** Low
 - **Evidence:** `apps/studio/src/pages/SettingsPage.tsx` (line 19)
 - **Description:** `handleSaveProfile` calls `setTimeout(() => setSavedNotice(false), 2000)` without storing or clearing the timer on unmount or repeated submissions.
@@ -261,6 +273,7 @@ However, the audit identified **16 actionable frontend engineering findings** ac
 ---
 
 ### FE-13: `DashboardPage` Delete Handler Doesn't Update `drafts` Count
+
 - **Severity:** Low
 - **Evidence:** `apps/studio/src/pages/DashboardPage.tsx` (lines 145–148)
 - **Description:** `onDelete` updates `setCounts((c) => ({ ...c, total: c.total - 1 }))` without decrementing `c.drafts` when `record.isDraft` is `true`.
@@ -272,6 +285,7 @@ However, the audit identified **16 actionable frontend engineering findings** ac
 ---
 
 ### FE-14: Unhandled Rejection & Silent Failure on Non-`.quizx` Drop in Viewer `drag-drop.ts`
+
 - **Severity:** Low
 - **Evidence:** `apps/viewer/src/services/drag-drop.ts` (lines 19–26)
 - **Description:** `onDropEvt` silently returns if `!file.name.endsWith('.quizx')` and does not wrap `await file.arrayBuffer()` in `try/catch`.
@@ -283,6 +297,7 @@ However, the audit identified **16 actionable frontend engineering findings** ac
 ---
 
 ### FE-15: Array Index Used as React `key` in Editable Lists
+
 - **Severity:** Low
 - **Evidence:**
   - `apps/studio/src/components/editor/QuestionEditor.tsx` (`FillInTheBlankEditor`, line 464)
@@ -296,6 +311,7 @@ However, the audit identified **16 actionable frontend engineering findings** ac
 ---
 
 ### FE-16: React Router v6 Future Flag Warnings & Design Token Duplication
+
 - **Severity:** Low
 - **Evidence:**
   - `apps/studio/src/app/App.tsx` (`HashRouter`, line 25) — observed in `vitest run` stderr: `v7_startTransition` and `v7_relativeSplatPath` warnings

@@ -27,7 +27,7 @@ export const QUIZX_ASSETS_DIR = 'assets';
 
 /** Hard limits to prevent ZIP bomb and resource exhaustion attacks */
 export const QUIZX_LIMITS = {
-  MAX_COMPRESSED_SIZE_BYTES: 500 * 1024 * 1024,  // 500 MB
+  MAX_COMPRESSED_SIZE_BYTES: 500 * 1024 * 1024, // 500 MB
   MAX_UNCOMPRESSED_SIZE_BYTES: 1024 * 1024 * 1024, // 1 GB
   MAX_ENTRY_COUNT: 1000,
   MAX_PATH_LENGTH: 260,
@@ -51,7 +51,10 @@ export const ManifestSchema = z.object({
   minimumViewerVersion: z.string().default('1.0.0'),
   contentFile: z.literal(QUIZX_CONTENT_FILE),
   /** SHA-256 checksum of quiz.json content (hex string) */
-  checksum: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
+  checksum: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/i)
+    .optional(),
   questionCount: z.number().int().nonnegative(),
   hasMedia: z.boolean().default(false),
 });
