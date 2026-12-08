@@ -459,13 +459,35 @@ mod tests {
                 ("manifest.json", &manifest, CompressionMethod::Stored),
                 ("quiz.json", quiz, CompressionMethod::Stored),
                 ("assets/images/a.png", b"1", CompressionMethod::Stored),
-                ("assets/images/a.png", b"2", CompressionMethod::Stored),
+                ("assets/images/b.png", b"2", CompressionMethod::Stored),
             ],
         );
+
+        // Patch the second distinct entry name to duplicate "assets/images/a.png"
+        // in both local file header and central directory (ZipWriter rejects duplicate
+        // names during archive creation).
+        let mut raw_zip = std::fs::read(&path).unwrap();
+        let needle = b"assets/images/b.png";
+        let replacement = b"assets/images/a.png";
+        let mut patched = 0usize;
+        for i in 0..=raw_zip.len().saturating_sub(needle.len()) {
+            if &raw_zip[i..i + needle.len()] == needle {
+                raw_zip[i..i + needle.len()].copy_from_slice(replacement);
+                patched += 1;
+            }
+        }
+        assert_eq!(patched, 2, "expected local and central-directory occurrences");
+        std::fs::write(&path, &raw_zip).unwrap();
+
         let res = open_quizx_package(path.to_str().unwrap());
         let _ = std::fs::remove_file(&path);
         assert!(res.is_err());
-        assert!(res.unwrap_err().to_string().contains("Duplicate"));
+        let err_chain = format!("{:#}", res.unwrap_err());
+        assert!(
+            err_chain.contains("Duplicate") || err_chain.contains("duplicate"),
+            "unexpected error chain: {}",
+            err_chain
+        );
     }
 
     #[test]
