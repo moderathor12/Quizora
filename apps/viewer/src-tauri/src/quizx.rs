@@ -176,8 +176,8 @@ fn validate_zip_central_directory<R: Read + Seek>(reader: &mut R, file_len: u64)
         ));
     }
 
-    let cd_size_raw = u32::from_le_bytes([eocd[12], eocd[13]]);
-    let cd_offset_raw = u32::from_le_bytes([eocd[16], eocd[17]]);
+    let cd_size_raw = u32::from_le_bytes([eocd[12], eocd[13], eocd[14], eocd[15]]);
+    let cd_offset_raw = u32::from_le_bytes([eocd[16], eocd[17], eocd[18], eocd[19]]);
     if cd_size_raw == u32::MAX || cd_offset_raw == u32::MAX {
         return Err(anyhow!("ZIP64 central directory offsets are not supported"));
     }
