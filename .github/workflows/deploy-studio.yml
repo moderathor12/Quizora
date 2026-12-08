@@ -30,8 +30,10 @@ jobs:
         with:
           node-version: 20
           cache: 'pnpm'
-      - run: pnpm install
+      - run: pnpm install --frozen-lockfile
       - run: pnpm build:packages
+      - run: pnpm typecheck
+      - run: pnpm --filter @quizora/studio test
       - name: Build Studio for subpath
         env:
           VITE_BASE_URL: /${{ github.event.repository.name }}/

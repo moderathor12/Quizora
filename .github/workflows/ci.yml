@@ -19,19 +19,61 @@ jobs:
         with:
           node-version: 20
           cache: 'pnpm'
-      - run: pnpm install --frozen-lockfile || pnpm install
+      - run: pnpm install --frozen-lockfile
       - run: pnpm build:packages
       - run: pnpm typecheck
+      - run: pnpm lint
       - run: pnpm test
       - run: pnpm build:studio
       - run: pnpm build:viewer
 
+  verify-e2e:
+    name: End-to-End Tests (Playwright)
+    needs: verify-ts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 8
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:packages
+      - run: pnpm build:studio
+      - run: pnpm build:viewer
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright E2E tests
+        run: pnpm test:e2e
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+
   verify-rust:
-    name: Rust Core Tests (Viewer)
+    name: Rust Core Tests & Tauri Check (Viewer)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 8
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
       - uses: dtolnay/rust-toolchain@stable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:packages
+      - run: pnpm build:viewer
       - name: Run Cargo unit tests
         working-directory: apps/viewer/src-tauri
-        run: cargo test --no-default-features || cargo check
+        run: cargo test --no-default-features
+      - name: Verify Tauri binary compilation
+        working-directory: apps/viewer/src-tauri
+        run: cargo check --all-targets
