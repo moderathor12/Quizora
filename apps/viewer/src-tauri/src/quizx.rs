@@ -105,10 +105,158 @@ pub fn sha256_hex(data: &[u8]) -> String {
     hex::encode(hasher.finalize())
 }
 
+const MAX_ZIP_COMMENT_BYTES: u64 = 65_535;
+const EOCD_MIN_LEN: u64 = 22;
+const MAX_CD_BYTES: u64 = 16 * 1024 * 1024; // Bounded 16 MB limit for central directory
+
+/// Validates ZIP End-of-Central-Directory (EOCD) and Central Directory (CD) headers
+/// directly from the archive bytes before `zip::ZipArchive` can collapse duplicate names.
+fn validate_zip_central_directory<R: Read + Seek>(reader: &mut R, file_len: u64) -> Result<()> {
+    if file_len < EOCD_MIN_LEN {
+        return Err(anyhow!("Archive too small to contain ZIP End of Central Directory"));
+    }
+    if file_len > MAX_COMPRESSED_BYTES {
+        return Err(anyhow!("Package exceeds maximum compressed size (500 MB)"));
+    }
+
+    let tail_len_u64 = file_len.min(EOCD_MIN_LEN + MAX_ZIP_COMMENT_BYTES);
+    let tail_start = file_len
+        .checked_sub(tail_len_u64)
+        .ok_or_else(|| anyhow!("Invalid archive tail offset"))?;
+    let tail_len = usize::try_from(tail_len_u64)
+        .map_err(|_| anyhow!("Invalid archive tail length"))?;
+
+    reader
+        .seek(SeekFrom::Start(tail_start))
+        .context("Failed to seek to ZIP End of Central Directory region")?;
+    let mut tail = vec![0u8; tail_len];
+    reader
+        .read_exact(&mut tail)
+        .context("Failed to read ZIP End of Central Directory region")?;
+
+    // Scan backwards for EOCD signature PK\x05\x06 whose comment length reaches exact EOF.
+    let mut eocd_pos: Option<usize> = None;
+    if tail.len() >= EOCD_MIN_LEN as usize {
+        for pos in (0..=tail.len() - (EOCD_MIN_LEN as usize)).rev() {
+            if &tail[pos..pos + 4] == b"PK\x05\x06" {
+                let comment_len = u16::from_le_bytes([tail[pos + 20], tail[pos + 21]]) as usize;
+                if pos + (EOCD_MIN_LEN as usize) + comment_len == tail.len() {
+                    eocd_pos = Some(pos);
+                    break;
+                }
+            }
+        }
+    }
+
+    let pos = eocd_pos.ok_or_else(|| anyhow!("Missing or truncated ZIP End of Central Directory"))?;
+    let eocd = &tail[pos..pos + (EOCD_MIN_LEN as usize)];
+    let eocd_abs_offset = tail_start
+        .checked_add(pos as u64)
+        .ok_or_else(|| anyhow!("EOCD offset overflow"))?;
+
+    let disk_num = u16::from_le_bytes([eocd[4], eocd[5]]);
+    let cd_start_disk = u16::from_le_bytes([eocd[6], eocd[7]]);
+    if disk_num != 0 || cd_start_disk != 0 {
+        return Err(anyhow!("Multi-disk ZIP archives are not supported"));
+    }
+
+    let disk_entries = u16::from_le_bytes([eocd[8], eocd[9]]);
+    let total_entries = u16::from_le_bytes([eocd[10], eocd[11]]);
+    if disk_entries != total_entries {
+        return Err(anyhow!("Inconsistent ZIP central directory entry counts"));
+    }
+    if total_entries == u16::MAX {
+        return Err(anyhow!("ZIP64 archives are not supported"));
+    }
+    if (total_entries as usize) > MAX_ENTRY_COUNT {
+        return Err(anyhow!(
+            "Package has too many entries ({} > {})",
+            total_entries,
+            MAX_ENTRY_COUNT
+        ));
+    }
+
+    let cd_size_raw = u32::from_le_bytes([eocd[12], eocd[13]]);
+    let cd_offset_raw = u32::from_le_bytes([eocd[16], eocd[17]]);
+    if cd_size_raw == u32::MAX || cd_offset_raw == u32::MAX {
+        return Err(anyhow!("ZIP64 central directory offsets are not supported"));
+    }
+
+    let cd_size = cd_size_raw as u64;
+    let cd_offset = cd_offset_raw as u64;
+    if cd_size > MAX_CD_BYTES {
+        return Err(anyhow!("ZIP central directory exceeds maximum allowed size"));
+    }
+
+    let cd_end = cd_offset
+        .checked_add(cd_size)
+        .ok_or_else(|| anyhow!("ZIP central directory offset/size overflow"))?;
+    if cd_end > eocd_abs_offset {
+        return Err(anyhow!("Invalid ZIP central directory bounds"));
+    }
+
+    let cd_size_usize = usize::try_from(cd_size)
+        .map_err(|_| anyhow!("ZIP central directory size overflow"))?;
+    reader
+        .seek(SeekFrom::Start(cd_offset))
+        .context("Failed to seek to ZIP central directory")?;
+    let mut cd_buf = vec![0u8; cd_size_usize];
+    reader
+        .read_exact(&mut cd_buf)
+        .context("Failed to read ZIP central directory")?;
+
+    let mut cursor: usize = 0;
+    let mut seen_cd_names: HashSet<String> = HashSet::with_capacity(total_entries as usize);
+
+    for _ in 0..total_entries {
+        let header_fixed_end = cursor
+            .checked_add(46)
+            .ok_or_else(|| anyhow!("Central directory cursor overflow"))?;
+        if header_fixed_end > cd_buf.len() {
+            return Err(anyhow!("Truncated central directory entry header"));
+        }
+        if &cd_buf[cursor..cursor + 4] != b"PK\x01\x02" {
+            return Err(anyhow!("Invalid central directory entry signature"));
+        }
+
+        let name_len = u16::from_le_bytes([cd_buf[cursor + 28], cd_buf[cursor + 29]]) as usize;
+        let extra_len = u16::from_le_bytes([cd_buf[cursor + 30], cd_buf[cursor + 31]]) as usize;
+        let comment_len = u16::from_le_bytes([cd_buf[cursor + 32], cd_buf[cursor + 33]]) as usize;
+
+        let name_end = header_fixed_end
+            .checked_add(name_len)
+            .ok_or_else(|| anyhow!("Central directory filename length overflow"))?;
+        let entry_end = name_end
+            .checked_add(extra_len)
+            .and_then(|v| v.checked_add(comment_len))
+            .ok_or_else(|| anyhow!("Central directory variable field length overflow"))?;
+
+        if entry_end > cd_buf.len() {
+            return Err(anyhow!("Malformed central directory entry length exceeds central directory"));
+        }
+
+        let name = std::str::from_utf8(&cd_buf[header_fixed_end..name_end])
+            .context("Central directory entry filename is not valid UTF-8")?;
+
+        if !seen_cd_names.insert(name.to_string()) {
+            return Err(anyhow!("Duplicate entry in ZIP central directory: {:?}", name));
+        }
+
+        cursor = entry_end;
+    }
+
+    if cursor != cd_buf.len() {
+        return Err(anyhow!("Central directory size does not match parsed entries"));
+    }
+
+    Ok(())
+}
+
 pub fn open_quizx_package(path: &str) -> Result<OpenQuizxResponse> {
     let metadata = std::fs::metadata(path)
         .with_context(|| format!("Cannot access file: {}", path))?;
-    if metadata.len() > MAX_COMPRESSED_BYTES {
+    let file_len = metadata.len();
+    if file_len > MAX_COMPRESSED_BYTES {
         return Err(anyhow!("Package exceeds maximum compressed size (500 MB)"));
     }
 
@@ -120,6 +268,9 @@ pub fn open_quizx_package(path: &str) -> Result<OpenQuizxResponse> {
     if reader.read_exact(&mut magic).is_err() || &magic != b"PK\x03\x04" {
         return Err(anyhow!("File is not a valid ZIP/quizx archive"));
     }
+
+    validate_zip_central_directory(&mut reader, file_len)?;
+
     reader.seek(SeekFrom::Start(0))
         .context("Failed to rewind archive reader")?;
 
@@ -462,6 +613,7 @@ mod tests {
                 ("assets/images/b.png", b"2", CompressionMethod::Stored),
             ],
         );
+        let _guard = TempFileGuard(path.clone());
 
         // Patch the second distinct entry name to duplicate "assets/images/a.png"
         // in both local file header and central directory (ZipWriter rejects duplicate
@@ -526,5 +678,137 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         assert!(res.is_err());
         assert!(res.unwrap_err().to_string().contains("compression ratio"));
+    }
+
+    struct TempFileGuard(std::path::PathBuf);
+    impl Drop for TempFileGuard {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_file(&self.0);
+        }
+    }
+
+    #[test]
+    fn test_allows_zip_comment_with_eocd_like_bytes() {
+        let quiz = br#"{"id":"q1"}"#;
+        let manifest = valid_manifest(quiz, "1.0");
+        let path = write_temp_zip(
+            "eocd_comment",
+            &[
+                ("manifest.json", &manifest, CompressionMethod::Stored),
+                ("quiz.json", quiz, CompressionMethod::Stored),
+            ],
+        );
+        let _guard = TempFileGuard(path.clone());
+
+        // Append a ZIP comment containing a spoofed PK\x05\x06 signature and update EOCD comment_len
+        let mut raw = std::fs::read(&path).unwrap();
+        let eocd_offset = raw.windows(4).rposition(|w| w == b"PK\x05\x06").unwrap();
+        let fake_comment = b"comment with PK\x05\x06\x00\x00\x00\x00\xff\xff\xff\xff";
+        let comment_len_bytes = (fake_comment.len() as u16).to_le_bytes();
+        raw[eocd_offset + 20] = comment_len_bytes[0];
+        raw[eocd_offset + 21] = comment_len_bytes[1];
+        raw.extend_from_slice(fake_comment);
+        std::fs::write(&path, &raw).unwrap();
+
+        let res = open_quizx_package(path.to_str().unwrap());
+        assert!(res.is_ok(), "valid archive with EOCD-like comment failed: {:?}", res.err());
+    }
+
+    #[test]
+    fn test_rejects_truncated_eocd() {
+        let quiz = br#"{"id":"q1"}"#;
+        let manifest = valid_manifest(quiz, "1.0");
+        let path = write_temp_zip(
+            "trunc_eocd",
+            &[
+                ("manifest.json", &manifest, CompressionMethod::Stored),
+                ("quiz.json", quiz, CompressionMethod::Stored),
+            ],
+        );
+        let _guard = TempFileGuard(path.clone());
+
+        let mut raw = std::fs::read(&path).unwrap();
+        raw.truncate(raw.len() - 5);
+        std::fs::write(&path, &raw).unwrap();
+
+        let res = open_quizx_package(path.to_str().unwrap());
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn test_rejects_invalid_central_directory_offset_and_size() {
+        let quiz = br#"{"id":"q1"}"#;
+        let manifest = valid_manifest(quiz, "1.0");
+        let path = write_temp_zip(
+            "bad_cd_bounds",
+            &[
+                ("manifest.json", &manifest, CompressionMethod::Stored),
+                ("quiz.json", quiz, CompressionMethod::Stored),
+            ],
+        );
+        let _guard = TempFileGuard(path.clone());
+
+        let mut raw = std::fs::read(&path).unwrap();
+        let eocd_offset = raw.windows(4).rposition(|w| w == b"PK\x05\x06").unwrap();
+        // Set cd_offset past eocd_offset
+        let bad_offset = (raw.len() as u32).to_le_bytes();
+        raw[eocd_offset + 16..eocd_offset + 20].copy_from_slice(&bad_offset);
+        std::fs::write(&path, &raw).unwrap();
+
+        let res = open_quizx_package(path.to_str().unwrap());
+        assert!(res.is_err());
+        assert!(res.unwrap_err().to_string().contains("bounds"));
+    }
+
+    #[test]
+    fn test_rejects_entry_count_exceeding_limit() {
+        let quiz = br#"{"id":"q1"}"#;
+        let manifest = valid_manifest(quiz, "1.0");
+        let path = write_temp_zip(
+            "too_many_entries",
+            &[
+                ("manifest.json", &manifest, CompressionMethod::Stored),
+                ("quiz.json", quiz, CompressionMethod::Stored),
+            ],
+        );
+        let _guard = TempFileGuard(path.clone());
+
+        let mut raw = std::fs::read(&path).unwrap();
+        let eocd_offset = raw.windows(4).rposition(|w| w == b"PK\x05\x06").unwrap();
+        let over_limit = ((MAX_ENTRY_COUNT as u16) + 1).to_le_bytes();
+        raw[eocd_offset + 8..eocd_offset + 10].copy_from_slice(&over_limit);
+        raw[eocd_offset + 10..eocd_offset + 12].copy_from_slice(&over_limit);
+        std::fs::write(&path, &raw).unwrap();
+
+        let res = open_quizx_package(path.to_str().unwrap());
+        assert!(res.is_err());
+        assert!(res.unwrap_err().to_string().contains("too many entries"));
+    }
+
+    #[test]
+    fn test_rejects_malformed_central_directory_entry_lengths() {
+        let quiz = br#"{"id":"q1"}"#;
+        let manifest = valid_manifest(quiz, "1.0");
+        let path = write_temp_zip(
+            "malformed_cd_len",
+            &[
+                ("manifest.json", &manifest, CompressionMethod::Stored),
+                ("quiz.json", quiz, CompressionMethod::Stored),
+            ],
+        );
+        let _guard = TempFileGuard(path.clone());
+
+        let mut raw = std::fs::read(&path).unwrap();
+        let eocd_offset = raw.windows(4).rposition(|w| w == b"PK\x05\x06").unwrap();
+        let cd_offset = u32::from_le_bytes(raw[eocd_offset + 16..eocd_offset + 20].try_into().unwrap()) as usize;
+        // Inflate extra_len of first central directory entry beyond cd_size
+        let huge_extra = 0x7fff_u16.to_le_bytes();
+        raw[cd_offset + 30] = huge_extra[0];
+        raw[cd_offset + 31] = huge_extra[1];
+        std::fs::write(&path, &raw).unwrap();
+
+        let res = open_quizx_package(path.to_str().unwrap());
+        assert!(res.is_err());
+        assert!(res.unwrap_err().to_string().contains("Malformed central directory"));
     }
 }
