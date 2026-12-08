@@ -1,0 +1,10 @@
+{
+  "identifier": "default",
+  "description": "Default capability for Quizora Viewer",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "dialog:allow-open",
+    "dialog:allow-save"
+  ]
+}

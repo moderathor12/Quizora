@@ -1,13 +1,9 @@
 [package]
 name = "quizora-viewer"
-version = "0.1.0"
+version = "1.0.0"
 description = "Quizora Viewer - Offline Quiz Player"
 authors = ["Quizora"]
 edition = "2021"
-
-[lib]
-name = "quizora_viewer_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
 
 [[bin]]
 name = "quizora-viewer"
