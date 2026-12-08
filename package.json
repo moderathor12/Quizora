@@ -9,7 +9,7 @@
     "preview:studio": "pnpm --filter @quizora/studio preview",
     "dev:viewer": "pnpm --filter @quizora/viewer dev",
     "build:viewer": "pnpm --filter @quizora/viewer build",
-    "build:packages": "pnpm --filter './packages/**' build",
+    "build:packages": "pnpm --filter @quizora/quiz-schema --filter @quizora/quizx-core --filter @quizora/game-core --filter @quizora/shared-types --filter @quizora/ui build",
     "build": "pnpm build:packages && pnpm build:studio",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",

@@ -70,6 +70,19 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: pnpm install --frozen-lockfile
       - run: pnpm build:packages
+      - name: Verify shared package build outputs
+        shell: pwsh
+        run: |
+          $pkgs = @('quiz-schema', 'quizx-core', 'game-core', 'shared-types', 'ui')
+          foreach ($p in $pkgs) {
+            foreach ($f in @("packages/$p/dist/index.js", "packages/$p/dist/index.d.ts")) {
+              if (-not (Test-Path $f)) {
+                Write-Error "Missing expected build artifact: $f"
+                exit 1
+              }
+            }
+          }
+          Write-Host "Verified dist/index.js and dist/index.d.ts for all 5 shared packages."
       - run: pnpm build:viewer
       - name: Run Cargo unit tests
         working-directory: apps/viewer/src-tauri
