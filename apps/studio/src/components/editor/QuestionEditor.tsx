@@ -90,7 +90,9 @@ export function QuestionEditor({ quizId, question, questionIndex }: QuestionEdit
             quizId={quizId}
             mediaId={question.mediaId}
             label="Optional media (image, audio, or video)"
-            onAttach={(asset) => attachMediaAsset(asset, { kind: 'question', questionId: question.id })}
+            onAttach={(asset) =>
+              attachMediaAsset(asset, { kind: 'question', questionId: question.id })
+            }
             onRemove={() => detachMediaAsset({ kind: 'question', questionId: question.id })}
           />
         </div>
@@ -100,9 +102,7 @@ export function QuestionEditor({ quizId, question, questionIndex }: QuestionEdit
       {question.type === 'multiple_choice' && (
         <MultipleChoiceEditor question={question} onUpdate={update} />
       )}
-      {question.type === 'true_false' && (
-        <TrueFalseEditor question={question} onUpdate={update} />
-      )}
+      {question.type === 'true_false' && <TrueFalseEditor question={question} onUpdate={update} />}
       {question.type === 'multiple_select' && (
         <MultipleSelectEditor question={question} onUpdate={update} />
       )}
@@ -114,9 +114,7 @@ export function QuestionEditor({ quizId, question, questionIndex }: QuestionEdit
           onAttachMedia={(asset) =>
             attachMediaAsset(asset, { kind: 'question', questionId: question.id })
           }
-          onRemoveMedia={() =>
-            detachMediaAsset({ kind: 'question', questionId: question.id })
-          }
+          onRemoveMedia={() => detachMediaAsset({ kind: 'question', questionId: question.id })}
         />
       )}
       {question.type === 'fill_in_the_blank' && (
@@ -298,7 +296,10 @@ function MultipleSelectEditor({
         {question.options.map((opt, idx) => {
           const isCorrect = question.correctAnswerIds.includes(opt.id);
           return (
-            <div key={opt.id} className={`${styles.option} ${isCorrect ? styles.optionCorrect : ''}`}>
+            <div
+              key={opt.id}
+              className={`${styles.option} ${isCorrect ? styles.optionCorrect : ''}`}
+            >
               <button
                 className={`${styles.correctToggle} ${isCorrect ? styles.correctToggleActive : ''}`}
                 onClick={() => toggleCorrect(opt.id)}
@@ -457,7 +458,8 @@ function FillInTheBlankEditor({
     <div className={styles.section}>
       <label className={styles.label}>Accepted answers</label>
       <p className={styles.hint}>
-        Use <code>___</code> in the question text to mark the blank position. Add all acceptable answers.
+        Use <code>___</code> in the question text to mark the blank position. Add all acceptable
+        answers.
       </p>
       <div className={styles.optionList}>
         {question.acceptedAnswers.map((ans, idx) => (

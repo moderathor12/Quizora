@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { Unzip, UnzipInflate, UnzipPassThrough } from 'fflate';
 import type { Quiz } from '@quizora/quiz-schema';
 import { validateQuiz, checkQuizReadiness, validateMediaAsset } from '@quizora/quiz-schema';
 import {
@@ -46,6 +47,21 @@ export interface ReadOptions {
   checksumFn?: (data: string) => Promise<string | undefined>;
 }
 
+function hasZipEocd(bytes: Uint8Array): boolean {
+  const minOffset = Math.max(0, bytes.length - 65557);
+  for (let i = bytes.length - 22; i >= minOffset; i--) {
+    if (
+      bytes[i] === 0x50 &&
+      bytes[i + 1] === 0x4b &&
+      bytes[i + 2] === 0x05 &&
+      bytes[i + 3] === 0x06
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Read and validate a .quizx archive from an ArrayBuffer.
  * Performs security checks before parsing any content.
@@ -54,7 +70,6 @@ export async function readQuizxPackage(
   buffer: ArrayBuffer,
   options: ReadOptions = {}
 ): Promise<{ package: QuizxPackage; validation: PackageValidationResult }> {
-  const errors: PackageValidationResult['errors'] = [];
   const warnings: PackageValidationResult['warnings'] = [];
 
   // Size check
@@ -69,10 +84,9 @@ export async function readQuizxPackage(
     };
   }
 
-  let zip: JSZip;
-  try {
-    zip = await JSZip.loadAsync(buffer);
-  } catch {
+  const bytes = new Uint8Array(buffer);
+  // Minimum empty ZIP is 22 bytes (EOCD), standard ZIPs start with 'PK', and must have an EOCD record
+  if (bytes.byteLength < 22 || bytes[0] !== 0x50 || bytes[1] !== 0x4b || !hasZipEocd(bytes)) {
     return {
       package: null as unknown as QuizxPackage,
       validation: {
@@ -83,37 +97,171 @@ export async function readQuizxPackage(
     };
   }
 
-  // Entry count check
-  const entries = Object.keys(zip.files);
-  if (entries.length > QUIZX_LIMITS.MAX_ENTRY_COUNT) {
-    return {
-      package: null as unknown as QuizxPackage,
-      validation: {
-        valid: false,
-        errors: [{ code: 'TOO_MANY_ENTRIES', message: 'Package contains too many files' }],
-        warnings: [],
-      },
-    };
-  }
+  const entriesMap = new Map<string, Uint8Array>();
+  const seenPaths = new Set<string>();
+  let entryCount = 0;
+  let totalUncompressedBytes = 0;
+  let abortedError: PackageValidationResult['errors'][number] | null = null;
 
-  // Path safety checks
-  for (const path of entries) {
-    if (!zip.files[path].dir && !isSafePath(path)) {
-      errors.push({
+  const unzipper = new Unzip();
+  unzipper.register(UnzipPassThrough);
+  unzipper.register(UnzipInflate);
+
+  unzipper.onfile = (file) => {
+    if (abortedError) return;
+
+    entryCount += 1;
+    if (entryCount > QUIZX_LIMITS.MAX_ENTRY_COUNT) {
+      abortedError = { code: 'TOO_MANY_ENTRIES', message: 'Package contains too many files' };
+      return;
+    }
+
+    const normalizedPath = file.name.replace(/\\/g, '/');
+
+    if (seenPaths.has(normalizedPath)) {
+      abortedError = {
+        code: 'DUPLICATE_ENTRY',
+        message: `Duplicate archive entry path: ${normalizedPath}`,
+        path: normalizedPath,
+      };
+      return;
+    }
+    seenPaths.add(normalizedPath);
+
+    // Directory entry: validate no traversal/null-bytes, skip decompression
+    if (normalizedPath.endsWith('/')) {
+      if (
+        normalizedPath.includes('\0') ||
+        normalizedPath.includes('../') ||
+        normalizedPath.startsWith('/') ||
+        normalizedPath.includes(':')
+      ) {
+        abortedError = {
+          code: 'UNSAFE_PATH',
+          message: `Unsafe archive entry path: ${file.name}`,
+          path: file.name,
+        };
+      }
+      return;
+    }
+
+    if (!isSafePath(normalizedPath)) {
+      abortedError = {
         code: 'UNSAFE_PATH',
-        message: `Unsafe archive entry path: ${path}`,
-        path,
-      });
+        message: `Unsafe archive entry path: ${file.name}`,
+        path: file.name,
+      };
+      return;
+    }
+
+    const isJsonEntry =
+      normalizedPath === QUIZX_MANIFEST_FILE || normalizedPath === QUIZX_CONTENT_FILE;
+    const isAssetEntry = normalizedPath.startsWith(`${QUIZX_ASSETS_DIR}/`);
+
+    if (options.skipAssets && isAssetEntry) {
+      return;
+    }
+
+    if (!isJsonEntry && !isAssetEntry) {
+      return;
+    }
+
+    const chunks: Uint8Array[] = [];
+    let entryUncompressedBytes = 0;
+    const compressedSize = file.size;
+
+    file.ondata = (err, chunk, final) => {
+      if (abortedError) return;
+
+      if (err) {
+        abortedError = { code: 'INVALID_ZIP', message: 'File is not a valid ZIP archive' };
+        file.terminate();
+        return;
+      }
+
+      entryUncompressedBytes += chunk.byteLength;
+      totalUncompressedBytes += chunk.byteLength;
+
+      if (isJsonEntry && entryUncompressedBytes > QUIZX_LIMITS.MAX_JSON_SIZE_BYTES) {
+        abortedError = {
+          code: normalizedPath === QUIZX_MANIFEST_FILE ? 'MANIFEST_READ_ERROR' : 'QUIZ_READ_ERROR',
+          message: `Failed to read ${normalizedPath}: exceeds maximum JSON size`,
+          path: normalizedPath,
+        };
+        file.terminate();
+        return;
+      }
+
+      if (totalUncompressedBytes > QUIZX_LIMITS.MAX_UNCOMPRESSED_SIZE_BYTES) {
+        abortedError = {
+          code: 'UNCOMPRESSED_SIZE_EXCEEDED',
+          message: 'Uncompressed archive exceeds maximum size',
+        };
+        file.terminate();
+        return;
+      }
+
+      if (entryUncompressedBytes > QUIZX_LIMITS.COMPRESSION_RATIO_MIN_BYTES) {
+        const denom = compressedSize !== undefined ? compressedSize : bytes.byteLength;
+        if (denom === 0 || entryUncompressedBytes / denom > QUIZX_LIMITS.MAX_COMPRESSION_RATIO) {
+          abortedError = {
+            code: 'COMPRESSION_RATIO_EXCEEDED',
+            message: `Archive entry ${normalizedPath} exceeds maximum compression ratio`,
+            path: normalizedPath,
+          };
+          file.terminate();
+          return;
+        }
+      }
+
+      if (chunk.byteLength > 0) {
+        chunks.push(chunk);
+      }
+
+      if (final) {
+        const combined = new Uint8Array(entryUncompressedBytes);
+        let offset = 0;
+        for (const c of chunks) {
+          combined.set(c, offset);
+          offset += c.byteLength;
+        }
+        entriesMap.set(normalizedPath, combined);
+      }
+    };
+
+    try {
+      file.start();
+    } catch {
+      if (!abortedError) {
+        abortedError = { code: 'INVALID_ZIP', message: 'File is not a valid ZIP archive' };
+      }
+    }
+  };
+
+  try {
+    const CHUNK_SIZE = 64 * 1024;
+    for (let offset = 0; offset < bytes.byteLength; offset += CHUNK_SIZE) {
+      if (abortedError) break;
+      const end = Math.min(offset + CHUNK_SIZE, bytes.byteLength);
+      const isFinal = end >= bytes.byteLength;
+      unzipper.push(bytes.subarray(offset, end), isFinal);
+    }
+  } catch {
+    if (!abortedError) {
+      abortedError = { code: 'INVALID_ZIP', message: 'File is not a valid ZIP archive' };
     }
   }
 
-  if (errors.length > 0) {
-    return { package: null as unknown as QuizxPackage, validation: { valid: false, errors, warnings } };
+  if (abortedError) {
+    return {
+      package: null as unknown as QuizxPackage,
+      validation: { valid: false, errors: [abortedError], warnings },
+    };
   }
 
   // Read manifest
-  const manifestFile = zip.file(QUIZX_MANIFEST_FILE);
-  if (!manifestFile) {
+  const manifestBytes = entriesMap.get(QUIZX_MANIFEST_FILE);
+  if (!manifestBytes) {
     return {
       package: null as unknown as QuizxPackage,
       validation: {
@@ -124,22 +272,8 @@ export async function readQuizxPackage(
     };
   }
 
-  let manifestText: string;
-  try {
-    manifestText = await manifestFile.async('text');
-    if (manifestText.length > QUIZX_LIMITS.MAX_JSON_SIZE_BYTES) {
-      throw new Error('Manifest too large');
-    }
-  } catch {
-    return {
-      package: null as unknown as QuizxPackage,
-      validation: {
-        valid: false,
-        errors: [{ code: 'MANIFEST_READ_ERROR', message: 'Failed to read manifest.json' }],
-        warnings: [],
-      },
-    };
-  }
+  const decoder = new TextDecoder();
+  const manifestText = decoder.decode(manifestBytes);
 
   let manifestData: unknown;
   try {
@@ -163,13 +297,15 @@ export async function readQuizxPackage(
   const manifest = ManifestSchema.parse(manifestData);
 
   // Version compatibility
-  const compat = checkVersionCompatibility(manifest.formatVersion, options.viewerVersion);
+  const compat = checkVersionCompatibility(manifest.formatVersion, QUIZX_FORMAT_VERSION);
   if (!compat.compatible) {
     return {
       package: null as unknown as QuizxPackage,
       validation: {
         valid: false,
-        errors: [{ code: 'VERSION_INCOMPATIBLE', message: compat.warnings[0] ?? 'Incompatible version' }],
+        errors: [
+          { code: 'VERSION_INCOMPATIBLE', message: compat.warnings[0] ?? 'Incompatible version' },
+        ],
         warnings: [],
       },
     };
@@ -177,8 +313,8 @@ export async function readQuizxPackage(
   compat.warnings.forEach((w) => warnings.push({ code: 'VERSION_WARNING', message: w }));
 
   // Read quiz.json
-  const quizFile = zip.file(QUIZX_CONTENT_FILE);
-  if (!quizFile) {
+  const quizBytes = entriesMap.get(QUIZX_CONTENT_FILE);
+  if (!quizBytes) {
     return {
       package: null as unknown as QuizxPackage,
       validation: {
@@ -189,28 +325,28 @@ export async function readQuizxPackage(
     };
   }
 
-  let quizText: string;
-  try {
-    quizText = await quizFile.async('text');
-    if (quizText.length > QUIZX_LIMITS.MAX_JSON_SIZE_BYTES) {
-      throw new Error('quiz.json too large');
-    }
-  } catch {
-    return {
-      package: null as unknown as QuizxPackage,
-      validation: {
-        valid: false,
-        errors: [{ code: 'QUIZ_READ_ERROR', message: 'Failed to read quiz.json' }],
-        warnings: [],
-      },
-    };
-  }
+  const quizText = decoder.decode(quizBytes);
 
-  // Verify checksum if present
+  // Verify checksum if present (fail closed if hashing is unavailable)
   if (manifest.checksum) {
     const hashFn = options.checksumFn ?? computeSha256Hex;
     const computed = await hashFn(quizText);
-    if (computed && computed !== manifest.checksum) {
+    if (!computed) {
+      return {
+        package: null as unknown as QuizxPackage,
+        validation: {
+          valid: false,
+          errors: [
+            {
+              code: 'CHECKSUM_UNAVAILABLE',
+              message: 'Cannot verify quiz.json checksum: SHA-256 hashing is unavailable',
+            },
+          ],
+          warnings,
+        },
+      };
+    }
+    if (computed.toLowerCase() !== manifest.checksum.toLowerCase()) {
       return {
         package: null as unknown as QuizxPackage,
         validation: {
@@ -278,38 +414,21 @@ export async function readQuizxPackage(
     }
   }
 
-  // Extract assets
+  // Extract assets (paths are already normalized with '/')
   const assets = new Map<string, Uint8Array>();
   if (!options.skipAssets) {
-    let totalUncompressed = 0;
-
-    for (const [path, zipEntry] of Object.entries(zip.files)) {
-      if (zipEntry.dir) continue;
+    for (const [path, data] of entriesMap.entries()) {
       if (!path.startsWith(`${QUIZX_ASSETS_DIR}/`)) continue;
-
-      const data = await zipEntry.async('uint8array');
-      totalUncompressed += data.byteLength;
-
-      if (totalUncompressed > QUIZX_LIMITS.MAX_UNCOMPRESSED_SIZE_BYTES) {
-        return {
-          package: null as unknown as QuizxPackage,
-          validation: {
-            valid: false,
-            errors: [{ code: 'UNCOMPRESSED_SIZE_EXCEEDED', message: 'Uncompressed assets exceed maximum size' }],
-            warnings,
-          },
-        };
-      }
-
       assets.set(path, data);
     }
 
     // Verify all media references in quiz exist in archive
     for (const asset of quiz.mediaAssets) {
-      const normalizedPath = asset.path.startsWith(`${QUIZX_ASSETS_DIR}/`)
-        ? asset.path
-        : `${QUIZX_ASSETS_DIR}/${asset.path}`;
-      if (!assets.has(asset.path) && !assets.has(normalizedPath)) {
+      const normalizedAssetPath = asset.path.replace(/\\/g, '/');
+      const fullPath = normalizedAssetPath.startsWith(`${QUIZX_ASSETS_DIR}/`)
+        ? normalizedAssetPath
+        : `${QUIZX_ASSETS_DIR}/${normalizedAssetPath}`;
+      if (!assets.has(normalizedAssetPath) && !assets.has(fullPath)) {
         warnings.push({
           code: 'MISSING_ASSET',
           message: `Referenced asset not found in package: ${asset.path}`,

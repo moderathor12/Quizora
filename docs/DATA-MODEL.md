@@ -8,13 +8,13 @@ Studio and Viewer share one canonical `Quiz` aggregate document with stable UUID
 
 ## 2. Studio IndexedDB (Dexie — `QuizoraStudio` v1)
 
-| Store | Primary Key / Indexes | Purpose |
-| :--- | :--- | :--- |
-| `quizzes` | `id, updatedAt, isDraft` | Complete quiz documents & draft flag |
-| `mediaAssets` | `id, quizId, type` | Binary media blobs (`ArrayBuffer`) + MIME/size metadata |
-| `preferences` | `key` | Interface language (`en` / `az`), UI preferences |
-| `recentProjects` | `id, quizId, openedAt` | Recently opened quizzes |
-| `localProfile` | `id` | Optional local profile (`displayName`, `language`, `theme`) |
+| Store            | Primary Key / Indexes    | Purpose                                                     |
+| :--------------- | :----------------------- | :---------------------------------------------------------- |
+| `quizzes`        | `id, updatedAt, isDraft` | Complete quiz documents & draft flag                        |
+| `mediaAssets`    | `id, quizId, type`       | Binary media blobs (`ArrayBuffer`) + MIME/size metadata     |
+| `preferences`    | `key`                    | Interface language (`en` / `az`), UI preferences            |
+| `recentProjects` | `id, quizId, openedAt`   | Recently opened quizzes                                     |
+| `localProfile`   | `id`                     | Optional local profile (`displayName`, `language`, `theme`) |
 
 ## 3. Viewer SQLite (`quizora_viewer.db`)
 

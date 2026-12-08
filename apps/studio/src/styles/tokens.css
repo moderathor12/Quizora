@@ -94,8 +94,8 @@
   --shadow-focus: 0 0 0 3px rgba(36, 89, 214, 0.25);
 
   /* ── Typography ── */
-  --font-family-base: 'Inter', system-ui, -apple-system, BlinkMacSystemFont,
-    'Segoe UI', Roboto, sans-serif;
+  --font-family-base:
+    'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-family-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
 
   --font-size-xs: 11px;

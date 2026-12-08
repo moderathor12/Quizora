@@ -123,7 +123,14 @@ export const useGameStore = create<EngineState & EngineActions>((set, get) => ({
     const participants: Participant[] =
       rawParticipants.length > 0
         ? rawParticipants.map((p) => ({ ...p, score: 0 }))
-        : [{ id: uuidv4(), name: 'Player 1', type: mode === 'team' ? 'team' : 'individual', score: 0 }];
+        : [
+            {
+              id: uuidv4(),
+              name: 'Player 1',
+              type: mode === 'team' ? 'team' : 'individual',
+              score: 0,
+            },
+          ];
 
     const firstQuestion = orderedQuestions[0];
     const timer = createTimer(firstQuestion?.timeLimitSeconds ?? 0);
@@ -138,9 +145,10 @@ export const useGameStore = create<EngineState & EngineActions>((set, get) => ({
       currentQuestionIndex: 0,
       answers: [],
       lastAnswerFeedback: null,
-      timer: firstQuestion && firstQuestion.timeLimitSeconds > 0
-        ? { ...timer, isRunning: true, startedAt: performance.now() }
-        : timer,
+      timer:
+        firstQuestion && firstQuestion.timeLimitSeconds > 0
+          ? { ...timer, isRunning: true, startedAt: performance.now() }
+          : timer,
       isPaused: false,
       startedAt: new Date().toISOString(),
       sessionResults: null,
@@ -157,7 +165,15 @@ export const useGameStore = create<EngineState & EngineActions>((set, get) => ({
 
   submitAnswer: (submission) => {
     const state = get();
-    const { pkg, phase, questionOrder, currentQuestionIndex, participants, activeParticipantIndex, timer } = state;
+    const {
+      pkg,
+      phase,
+      questionOrder,
+      currentQuestionIndex,
+      participants,
+      activeParticipantIndex,
+      timer,
+    } = state;
     if (!pkg || (phase !== 'question' && phase !== 'answering')) return;
 
     const question = questionOrder[currentQuestionIndex];
@@ -165,8 +181,7 @@ export const useGameStore = create<EngineState & EngineActions>((set, get) => ({
     if (!question || !participant) return;
 
     const timeLimitMs = question.timeLimitSeconds * 1000;
-    const responseTimeMs =
-      timeLimitMs > 0 ? Math.max(0, timeLimitMs - timer.remainingMs) : 0;
+    const responseTimeMs = timeLimitMs > 0 ? Math.max(0, timeLimitMs - timer.remainingMs) : 0;
 
     const validation = submission.timedOut
       ? { isCorrect: false, pointsEarned: 0, creditFraction: 0 }
@@ -179,10 +194,10 @@ export const useGameStore = create<EngineState & EngineActions>((set, get) => ({
     const selectedSummary = submission.selectedIds
       ? submission.selectedIds
       : submission.selectedText !== undefined
-      ? [submission.selectedText]
-      : submission.pairMap
-      ? [JSON.stringify(submission.pairMap)]
-      : [];
+        ? [submission.selectedText]
+        : submission.pairMap
+          ? [JSON.stringify(submission.pairMap)]
+          : [];
 
     const record: AnswerRecord = {
       participantId: participant.id,
@@ -236,9 +251,10 @@ export const useGameStore = create<EngineState & EngineActions>((set, get) => ({
     if (isPaused) {
       set({
         isPaused: false,
-        timer: timer.durationSeconds > 0
-          ? { ...timer, isRunning: true, startedAt: performance.now() }
-          : timer,
+        timer:
+          timer.durationSeconds > 0
+            ? { ...timer, isRunning: true, startedAt: performance.now() }
+            : timer,
       });
     } else {
       set({
@@ -257,7 +273,8 @@ export const useGameStore = create<EngineState & EngineActions>((set, get) => ({
 
   nextQuestion: () => {
     const state = get();
-    const { currentQuestionIndex, questionOrder, participants, activeParticipantIndex, gameMode } = state;
+    const { currentQuestionIndex, questionOrder, participants, activeParticipantIndex, gameMode } =
+      state;
 
     // In individual or team mode with multiple participants, rotate active participant turn
     // OR advance question after everyone or per turn.
@@ -279,9 +296,10 @@ export const useGameStore = create<EngineState & EngineActions>((set, get) => ({
       activeParticipantIndex: nextParticipantIdx,
       lastAnswerFeedback: null,
       isPaused: false,
-      timer: nextQ.timeLimitSeconds > 0
-        ? { ...timer, isRunning: true, startedAt: performance.now() }
-        : timer,
+      timer:
+        nextQ.timeLimitSeconds > 0
+          ? { ...timer, isRunning: true, startedAt: performance.now() }
+          : timer,
     });
   },
 
@@ -296,9 +314,10 @@ export const useGameStore = create<EngineState & EngineActions>((set, get) => ({
       currentQuestionIndex: index,
       lastAnswerFeedback: null,
       isPaused: false,
-      timer: q.timeLimitSeconds > 0
-        ? { ...timer, isRunning: true, startedAt: performance.now() }
-        : timer,
+      timer:
+        q.timeLimitSeconds > 0
+          ? { ...timer, isRunning: true, startedAt: performance.now() }
+          : timer,
     });
   },
 

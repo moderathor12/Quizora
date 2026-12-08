@@ -2,7 +2,11 @@ import { useEffect, useCallback } from 'react';
 import { useGameStore } from '../game-engine/game-store';
 import { useViewerStore } from './viewer-store';
 import { useDragDropQuizx } from '../services/drag-drop';
-import { openQuizxFromBuffer, openQuizxByPath, checkStartupQuizxFile } from '../services/viewer-bridge';
+import {
+  openQuizxFromBuffer,
+  openQuizxByPath,
+  checkStartupQuizxFile,
+} from '../services/viewer-bridge';
 import HomeScreen from '../screens/HomeScreen';
 import ModeSelectionScreen from '../screens/ModeSelectionScreen';
 import GameplayScreen from '../screens/GameplayScreen';

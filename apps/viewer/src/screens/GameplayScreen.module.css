@@ -201,7 +201,9 @@
   font-size: 1rem;
   font-weight: 500;
   text-align: left;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
   color: var(--color-text-primary);
 }
 

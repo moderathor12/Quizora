@@ -1,10 +1,10 @@
 {
   "productName": "Quizora Viewer",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "identifier": "com.quizora.viewer",
   "build": {
     "frontendDist": "../dist",
-    "devUrl": "http://localhost:5173",
+    "devUrl": "http://localhost:1420",
     "beforeDevCommand": "pnpm dev",
     "beforeBuildCommand": "pnpm build"
   },
@@ -30,11 +30,6 @@
     "dialog": {},
     "shell": {
       "open": false
-    },
-    "fs": {
-      "scope": {
-        "allow": ["**"]
-      }
     }
   },
   "bundle": {

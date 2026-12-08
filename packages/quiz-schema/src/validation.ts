@@ -62,8 +62,7 @@ export function parseQuestion(data: unknown): Question {
 
 // ─── Specific question type validators ────────────────────────────────────────
 
-export const validateMultipleChoice = (d: unknown) =>
-  MultipleChoiceQuestionSchema.safeParse(d);
+export const validateMultipleChoice = (d: unknown) => MultipleChoiceQuestionSchema.safeParse(d);
 export const validateTrueFalse = (d: unknown) => TrueFalseQuestionSchema.safeParse(d);
 export const validateMultipleSelect = (d: unknown) => MultipleSelectQuestionSchema.safeParse(d);
 export const validateImageQuestion = (d: unknown) => ImageQuestionSchema.safeParse(d);
@@ -88,6 +87,8 @@ export function checkQuizReadiness(quiz: Quiz): ValidationResult {
     errors.push({ path: 'questions', message: 'Quiz must have at least one question' });
   }
 
+  const mediaIds = new Set(quiz.mediaAssets.map((m) => m.id));
+
   quiz.questions.forEach((question, idx) => {
     const result = validateQuestion(question);
     if (!result.valid) {
@@ -97,23 +98,28 @@ export function checkQuizReadiness(quiz: Quiz): ValidationResult {
     }
 
     // Verify media references exist
-    if (question.mediaId) {
-      const mediaExists = quiz.mediaAssets.some((m) => m.id === question.mediaId);
-      if (!mediaExists) {
-        errors.push({
-          path: `questions[${idx}].mediaId`,
-          message: `Referenced media asset ${question.mediaId} not found`,
-        });
-      }
+    if (question.mediaId && !mediaIds.has(question.mediaId)) {
+      errors.push({
+        path: `questions[${idx}].mediaId`,
+        message: `Referenced media asset ${question.mediaId} not found`,
+      });
+    }
+
+    if ('options' in question) {
+      question.options.forEach((opt, optIdx) => {
+        if (opt.mediaId && !mediaIds.has(opt.mediaId)) {
+          errors.push({
+            path: `questions[${idx}].options[${optIdx}].mediaId`,
+            message: `Referenced media asset ${opt.mediaId} not found`,
+          });
+        }
+      });
     }
   });
 
   // Verify cover media exists if set
-  if (quiz.coverMediaId) {
-    const coverExists = quiz.mediaAssets.some((m) => m.id === quiz.coverMediaId);
-    if (!coverExists) {
-      errors.push({ path: 'coverMediaId', message: 'Cover media asset not found' });
-    }
+  if (quiz.coverMediaId && !mediaIds.has(quiz.coverMediaId)) {
+    errors.push({ path: 'coverMediaId', message: 'Cover media asset not found' });
   }
 
   return { valid: errors.length === 0, errors };

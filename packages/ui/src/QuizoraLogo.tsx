@@ -43,12 +43,7 @@ export function QuizoraLogo({
         {/* Stylized Q ring */}
         <circle cx="17" cy="17" r="8.5" stroke="#FFFFFF" strokeWidth="3" />
         {/* Q tail + subtle play arrow */}
-        <path
-          d="M22.5 22.5L28 28"
-          stroke="#FFFFFF"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
+        <path d="M22.5 22.5L28 28" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
         <path d="M15 13.5L20.5 17L15 20.5V13.5Z" fill="#60A5FA" />
       </svg>
 

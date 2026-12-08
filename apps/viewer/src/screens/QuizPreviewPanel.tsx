@@ -48,7 +48,12 @@ export default function QuizPreviewPanel() {
             <img
               src={coverUrl}
               alt={quiz.title}
-              style={{ maxWidth: '100%', maxHeight: 180, borderRadius: '0.5rem', objectFit: 'cover' }}
+              style={{
+                maxWidth: '100%',
+                maxHeight: 180,
+                borderRadius: '0.5rem',
+                objectFit: 'cover',
+              }}
             />
           ) : (
             <div className={styles.coverPlaceholder}>📚</div>

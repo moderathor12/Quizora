@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Library, CopyPlus } from 'lucide-react';
-import { v4 as uuidv4 } from 'uuid';
 import type { Question } from '@quizora/quiz-schema';
-import { getAllQuizzes, saveQuiz } from '../services/quiz-repository';
+import { getAllQuizzes, copyQuestionToQuiz } from '../services/quiz-repository';
 import type { QuizRecord } from '../services/database';
 import { useI18nStore } from '../app/i18n-store';
 
@@ -49,43 +48,49 @@ export function QuestionLibraryPage() {
     if (search.trim()) {
       const q = search.toLowerCase();
       return (
-        entry.question.text.toLowerCase().includes(q) ||
-        entry.quizTitle.toLowerCase().includes(q)
+        entry.question.text.toLowerCase().includes(q) || entry.quizTitle.toLowerCase().includes(q)
       );
     }
     return true;
   });
 
-  const handleCopyToQuiz = async (source: Question) => {
-    const targetRecord = quizzes.find((r) => r.id === targetQuizId);
-    if (!targetRecord) return;
-    const cloned: Question = {
-      ...source,
-      id: uuidv4(),
-      order: targetRecord.quiz.questions.length,
-    };
-    const updatedQuiz = {
-      ...targetRecord.quiz,
-      questions: [...targetRecord.quiz.questions, cloned],
-      updatedAt: new Date().toISOString(),
-    };
-    await saveQuiz(updatedQuiz, true);
+  const handleCopyToQuiz = async (sourceQuizId: string, source: Question) => {
+    if (!targetQuizId) return;
+    const updatedQuiz = await copyQuestionToQuiz(sourceQuizId, source, targetQuizId);
     navigate(`/quizzes/${updatedQuiz.id}/edit`);
   };
 
   return (
     <div style={{ maxWidth: 1100, margin: '0 auto' }}>
       <div style={{ marginBottom: 'var(--space-6)' }}>
-        <h1 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 700 }}>{t.nav.questionLibrary}</h1>
+        <h1 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 700 }}>
+          {t.nav.questionLibrary}
+        </h1>
         <p style={{ color: 'var(--color-text-secondary)', marginTop: 4 }}>
           Reuse questions across your local quizzes.
         </p>
       </div>
 
       {/* Filters */}
-      <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap', marginBottom: 'var(--space-5)' }}>
+      <div
+        style={{
+          display: 'flex',
+          gap: 'var(--space-3)',
+          flexWrap: 'wrap',
+          marginBottom: 'var(--space-5)',
+        }}
+      >
         <div style={{ flex: 1, minWidth: 220, position: 'relative' }}>
-          <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-tertiary)' }} />
+          <Search
+            size={16}
+            style={{
+              position: 'absolute',
+              left: 12,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--color-text-tertiary)',
+            }}
+          />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -165,7 +170,13 @@ export function QuestionLibraryPage() {
               }}
             >
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 4 }}>
+                <div
+                  style={{
+                    fontSize: 'var(--font-size-xs)',
+                    color: 'var(--color-text-secondary)',
+                    marginBottom: 4,
+                  }}
+                >
                   <span style={{ color: 'var(--color-primary)', fontWeight: 600 }}>
                     {t.questionTypes[entry.question.type]}
                   </span>{' '}
@@ -179,7 +190,7 @@ export function QuestionLibraryPage() {
               <button
                 type="button"
                 disabled={!targetQuizId}
-                onClick={() => void handleCopyToQuiz(entry.question)}
+                onClick={() => void handleCopyToQuiz(entry.quizId, entry.question)}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',

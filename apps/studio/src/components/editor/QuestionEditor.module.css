@@ -91,7 +91,9 @@
   width: 100%;
   resize: vertical;
   line-height: var(--line-height-normal);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .textarea:focus {
@@ -139,7 +141,9 @@
   cursor: pointer;
   flex-shrink: 0;
   color: transparent;
-  transition: border-color var(--transition-fast), background var(--transition-fast),
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast),
     color var(--transition-fast);
 }
 
@@ -175,7 +179,9 @@
   color: var(--color-text-tertiary);
   border-radius: var(--radius-sm);
   flex-shrink: 0;
-  transition: color var(--transition-fast), background var(--transition-fast);
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast);
 }
 
 .removeOption:hover:not(:disabled) {
@@ -199,7 +205,9 @@
   border: 1px dashed var(--color-primary-muted);
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast);
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
   text-align: left;
 }
 
@@ -224,7 +232,9 @@
   cursor: pointer;
   background: var(--color-background);
   color: var(--color-text-secondary);
-  transition: border-color var(--transition-fast), color var(--transition-fast),
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast),
     background var(--transition-fast);
 }
 

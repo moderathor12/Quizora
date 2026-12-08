@@ -33,7 +33,10 @@ export default function GameplayScreen() {
   const rafRef = useRef<number>(0);
 
   // Resolve media URL if question has mediaId (created & revoked in useEffect for StrictMode safety)
-  const [mediaInfo, setMediaInfo] = useState<{ url: string; type: 'image' | 'audio' | 'video' } | null>(null);
+  const [mediaInfo, setMediaInfo] = useState<{
+    url: string;
+    type: 'image' | 'audio' | 'video';
+  } | null>(null);
 
   useEffect(() => {
     if (!pkg || !question?.mediaId) {
@@ -176,8 +179,8 @@ export default function GameplayScreen() {
             {lastAnswerFeedback.timedOut
               ? "⏰ Time's up!"
               : lastAnswerFeedback.isCorrect
-              ? `✅ Correct! +${lastAnswerFeedback.pointsEarned} pts`
-              : '❌ Incorrect'}
+                ? `✅ Correct! +${lastAnswerFeedback.pointsEarned} pts`
+                : '❌ Incorrect'}
           </div>
         )}
 
@@ -270,13 +273,7 @@ function TFInput({ onSubmit }: { onSubmit: SubmitFn }) {
   );
 }
 
-function MSInput({
-  question,
-  onSubmit,
-}: {
-  question: MultipleSelectQuestion;
-  onSubmit: SubmitFn;
-}) {
+function MSInput({ question, onSubmit }: { question: MultipleSelectQuestion; onSubmit: SubmitFn }) {
   const [selected, setSelected] = useState<string[]>([]);
   const toggle = (id: string) =>
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -316,7 +313,9 @@ function FIBInput({ onSubmit }: { onSubmit: SubmitFn }) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder="Type your answer…"
-        onKeyDown={(e) => e.key === 'Enter' && text.trim() && onSubmit({ selectedText: text.trim() })}
+        onKeyDown={(e) =>
+          e.key === 'Enter' && text.trim() && onSubmit({ selectedText: text.trim() })
+        }
         autoFocus
       />
       <button

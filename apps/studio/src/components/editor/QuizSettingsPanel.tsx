@@ -25,9 +25,7 @@ export function QuizSettingsPanel({ open, onClose }: QuizSettingsPanelProps) {
 
   const toggleGameMode = (mode: GameMode) => {
     const current = quiz.settings.availableGameModes;
-    const next = current.includes(mode)
-      ? current.filter((m) => m !== mode)
-      : [...current, mode];
+    const next = current.includes(mode) ? current.filter((m) => m !== mode) : [...current, mode];
     if (next.length === 0) return; // Keep at least one mode
     updateSettings({ availableGameModes: next });
   };
@@ -281,7 +279,13 @@ export function QuizSettingsPanel({ open, onClose }: QuizSettingsPanelProps) {
               {GAME_MODES.map((m) => (
                 <label
                   key={m.id}
-                  style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--font-size-sm)', cursor: 'pointer' }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 'var(--space-2)',
+                    fontSize: 'var(--font-size-sm)',
+                    cursor: 'pointer',
+                  }}
                 >
                   <input
                     type="checkbox"
@@ -319,11 +323,7 @@ function ToggleRow({
       }}
     >
       <span>{label}</span>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-      />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     </label>
   );
 }

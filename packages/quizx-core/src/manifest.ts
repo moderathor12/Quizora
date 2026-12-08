@@ -27,11 +27,13 @@ export const QUIZX_ASSETS_DIR = 'assets';
 
 /** Hard limits to prevent ZIP bomb and resource exhaustion attacks */
 export const QUIZX_LIMITS = {
-  MAX_COMPRESSED_SIZE_BYTES: 500 * 1024 * 1024,  // 500 MB
+  MAX_COMPRESSED_SIZE_BYTES: 500 * 1024 * 1024, // 500 MB
   MAX_UNCOMPRESSED_SIZE_BYTES: 1024 * 1024 * 1024, // 1 GB
   MAX_ENTRY_COUNT: 1000,
   MAX_PATH_LENGTH: 260,
   MAX_JSON_SIZE_BYTES: 10 * 1024 * 1024, // 10 MB per JSON file
+  MAX_COMPRESSION_RATIO: 100,
+  COMPRESSION_RATIO_MIN_BYTES: 1024 * 1024, // 1 MB
 } as const;
 
 export const ManifestSchema = z.object({
@@ -49,7 +51,10 @@ export const ManifestSchema = z.object({
   minimumViewerVersion: z.string().default('1.0.0'),
   contentFile: z.literal(QUIZX_CONTENT_FILE),
   /** SHA-256 checksum of quiz.json content (hex string) */
-  checksum: z.string().optional(),
+  checksum: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/i)
+    .optional(),
   questionCount: z.number().int().nonnegative(),
   hasMedia: z.boolean().default(false),
 });
@@ -116,12 +121,26 @@ export function checkVersionCompatibility(
 
 // ─── Path Safety ──────────────────────────────────────────────────────────────
 
+const DANGEROUS_EXTENSIONS = [
+  '.html',
+  '.htm',
+  '.js',
+  '.mjs',
+  '.exe',
+  '.bat',
+  '.cmd',
+  '.ps1',
+  '.sh',
+  '.vbs',
+];
+
 /**
  * Validates that an archive entry path is safe.
  * Prevents path traversal attacks (e.g. ../../etc/passwd).
  */
 export function isSafePath(entryPath: string): boolean {
   if (!entryPath) return false;
+  if (entryPath.includes('\0')) return false;
   if (entryPath.length > QUIZX_LIMITS.MAX_PATH_LENGTH) return false;
 
   // Normalize separators
@@ -131,6 +150,11 @@ export function isSafePath(entryPath: string): boolean {
   if (normalized.includes('../')) return false;
   if (normalized.startsWith('/')) return false;
   if (normalized.includes(':')) return false; // Windows drive letters
+
+  const lower = normalized.toLowerCase();
+  if (DANGEROUS_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
+    return false;
+  }
 
   // Must be within expected structure
   const allowedPrefixes = [

@@ -209,7 +209,13 @@ export function MyQuizzesPage() {
 
       {/* Content */}
       {loading ? (
-        <div style={{ textAlign: 'center', color: 'var(--color-text-secondary)', padding: 'var(--space-16)' }}>
+        <div
+          style={{
+            textAlign: 'center',
+            color: 'var(--color-text-secondary)',
+            padding: 'var(--space-16)',
+          }}
+        >
           {t.common.loading}
         </div>
       ) : sortedQuizzes.length === 0 ? (

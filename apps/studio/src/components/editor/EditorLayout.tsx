@@ -91,7 +91,10 @@ export function EditorLayout() {
         e.preventDefault();
         void saveNow();
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
-        if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') {
+        if (
+          document.activeElement?.tagName === 'INPUT' ||
+          document.activeElement?.tagName === 'TEXTAREA'
+        ) {
           return;
         }
         e.preventDefault();
@@ -100,7 +103,10 @@ export function EditorLayout() {
         (e.ctrlKey || e.metaKey) &&
         (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))
       ) {
-        if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') {
+        if (
+          document.activeElement?.tagName === 'INPUT' ||
+          document.activeElement?.tagName === 'TEXTAREA'
+        ) {
           return;
         }
         e.preventDefault();
@@ -150,12 +156,12 @@ export function EditorLayout() {
   const saveStatusText = isSaving
     ? 'Saving…'
     : saveError
-    ? `Save error: ${saveError}`
-    : isDirty
-    ? 'Unsaved changes'
-    : lastSavedAt
-    ? `Saved ${lastSavedAt.toLocaleTimeString()}`
-    : '';
+      ? `Save error: ${saveError}`
+      : isDirty
+        ? 'Unsaved changes'
+        : lastSavedAt
+          ? `Saved ${lastSavedAt.toLocaleTimeString()}`
+          : '';
 
   return (
     <>
@@ -302,10 +308,7 @@ export function EditorLayout() {
                 </span>
                 <span className={styles.questionTypeBadge}>{TYPE_SHORT[q.type]}</span>
 
-                <div
-                  style={{ display: 'flex', gap: 2 }}
-                  onClick={(e) => e.stopPropagation()}
-                >
+                <div style={{ display: 'flex', gap: 2 }} onClick={(e) => e.stopPropagation()}>
                   <button
                     type="button"
                     title="Move up"

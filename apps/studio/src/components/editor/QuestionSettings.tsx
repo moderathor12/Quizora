@@ -27,7 +27,9 @@ export function QuestionSettings({ question }: QuestionSettingsProps) {
             max={300}
             value={question.timeLimitSeconds}
             onChange={(e) =>
-              update({ timeLimitSeconds: Math.max(0, parseInt(e.target.value, 10) || 0) } as Partial<Question>)
+              update({
+                timeLimitSeconds: Math.max(0, parseInt(e.target.value, 10) || 0),
+              } as Partial<Question>)
             }
           />
         </label>
@@ -44,7 +46,9 @@ export function QuestionSettings({ question }: QuestionSettingsProps) {
             step={100}
             value={question.points}
             onChange={(e) =>
-              update({ points: Math.max(0, parseInt(e.target.value, 10) || 0) } as Partial<Question>)
+              update({
+                points: Math.max(0, parseInt(e.target.value, 10) || 0),
+              } as Partial<Question>)
             }
           />
         </label>
@@ -59,9 +63,7 @@ export function QuestionSettings({ question }: QuestionSettingsProps) {
           <input
             type="checkbox"
             checked={question.allowPartialCredit}
-            onChange={(e) =>
-              update({ allowPartialCredit: e.target.checked } as Partial<Question>)
-            }
+            onChange={(e) => update({ allowPartialCredit: e.target.checked } as Partial<Question>)}
           />
         </label>
       )}
@@ -73,9 +75,7 @@ export function QuestionSettings({ question }: QuestionSettingsProps) {
           <input
             type="checkbox"
             checked={question.caseSensitive}
-            onChange={(e) =>
-              update({ caseSensitive: e.target.checked } as Partial<Question>)
-            }
+            onChange={(e) => update({ caseSensitive: e.target.checked } as Partial<Question>)}
           />
         </label>
       )}
