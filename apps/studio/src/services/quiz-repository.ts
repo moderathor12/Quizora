@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { db, type QuizRecord } from './database';
-import type { Quiz, Question, QuizSettings } from '@quizora/quiz-schema';
+import type { Quiz, Question, QuizSettings, AnswerOption, MediaAsset } from '@quizora/quiz-schema';
 import { validateQuiz, checkQuizReadiness } from '@quizora/quiz-schema';
 import {
   writeQuizxPackage,
@@ -101,51 +101,49 @@ export async function deleteQuiz(id: string): Promise<void> {
 }
 
 export async function duplicateQuiz(id: string): Promise<Quiz> {
-  const original = await getQuiz(id);
-  if (!original) throw new Error(`Quiz ${id} not found`);
+  return db.transaction('rw', db.quizzes, db.mediaAssets, async () => {
+    const original = await getQuiz(id);
+    if (!original) throw new Error(`Quiz ${id} not found`);
 
-  const now = new Date().toISOString();
-  const newQuizId = uuidv4();
+    const now = new Date().toISOString();
+    const newQuizId = uuidv4();
 
-  // Clone media assets so deleting one quiz doesn't delete shared media
-  const mediaIdMap = new Map<string, string>();
-  const origMedia = await db.mediaAssets.where('quizId').equals(id).toArray();
-  const clonedAssets = [];
+    // Clone media assets so deleting one quiz doesn't delete shared media
+    const mediaIdMap = new Map<string, string>();
+    const origMedia = await db.mediaAssets.where('quizId').equals(id).toArray();
+    const clonedAssets = [];
 
-  for (const m of origMedia) {
-    const newMediaId = uuidv4();
-    mediaIdMap.set(m.id, newMediaId);
-    await db.mediaAssets.put({
-      ...m,
-      id: newMediaId,
-      quizId: newQuizId,
+    for (const m of origMedia) {
+      const newMediaId = uuidv4();
+      mediaIdMap.set(m.id, newMediaId);
+      await db.mediaAssets.put({
+        ...m,
+        id: newMediaId,
+        quizId: newQuizId,
+        createdAt: now,
+      });
+    }
+
+    for (const a of original.mediaAssets) {
+      const newId = mediaIdMap.get(a.id) ?? a.id;
+      clonedAssets.push({ ...a, id: newId });
+    }
+
+    const copy: Quiz = {
+      ...original,
+      id: newQuizId,
+      title: `${original.title} (Copy)`,
+      coverMediaId: remapMediaId(original.coverMediaId, mediaIdMap),
+      questions: original.questions.map((q) => cloneQuestionWithFreshIds(q, mediaIdMap)),
+      mediaAssets: clonedAssets,
+      status: 'draft',
       createdAt: now,
-    });
-  }
+      updatedAt: now,
+    };
 
-  for (const a of original.mediaAssets) {
-    const newId = mediaIdMap.get(a.id) ?? a.id;
-    clonedAssets.push({ ...a, id: newId });
-  }
-
-  const copy: Quiz = {
-    ...original,
-    id: newQuizId,
-    title: `${original.title} (Copy)`,
-    coverMediaId: original.coverMediaId ? mediaIdMap.get(original.coverMediaId) : undefined,
-    questions: original.questions.map((q) => ({
-      ...q,
-      id: uuidv4(),
-      mediaId: q.mediaId ? (mediaIdMap.get(q.mediaId) ?? q.mediaId) : undefined,
-    })) as Question[],
-    mediaAssets: clonedAssets,
-    status: 'draft',
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  await saveQuiz(copy, true);
-  return copy;
+    await saveQuiz(copy, true);
+    return copy;
+  });
 }
 
 export async function getQuizCount(): Promise<{ total: number; drafts: number }> {
@@ -206,32 +204,268 @@ export async function parseQuizPackageFile(
 }
 
 export async function saveImportedPackage(pkg: QuizxPackage): Promise<Quiz> {
-  const existing = await getQuiz(pkg.quiz.id);
   const now = new Date().toISOString();
 
-  // If a quiz with the same ID already exists locally, assign a fresh ID so we never overwrite silently
-  const targetQuiz: Quiz = existing
-    ? {
-        ...pkg.quiz,
-        id: uuidv4(),
-        title: `${pkg.quiz.title} (Imported)`,
-        updatedAt: now,
+  return db.transaction('rw', db.quizzes, db.mediaAssets, async () => {
+    const existing = await db.quizzes.get(pkg.quiz.id);
+    const targetQuizId = existing ? uuidv4() : pkg.quiz.id;
+
+    const mediaIdMap = new Map<string, string>();
+    const seenAssetIds = new Set<string>();
+    const remappedAssets: MediaAsset[] = [];
+
+    for (const asset of pkg.quiz.mediaAssets) {
+      const isDuplicateInPkg = seenAssetIds.has(asset.id);
+      seenAssetIds.add(asset.id);
+
+      let needsRemap = Boolean(existing) || isDuplicateInPkg;
+      if (!needsRemap) {
+        const existingMedia = await db.mediaAssets.get(asset.id);
+        if (existingMedia && existingMedia.quizId !== targetQuizId) {
+          needsRemap = true;
+        }
       }
-    : { ...pkg.quiz, updatedAt: now };
 
-  for (const asset of targetQuiz.mediaAssets) {
-    const bytes =
-      pkg.assets.get(asset.path) ?? pkg.assets.get(`assets/${asset.path}`);
-    if (bytes) {
-      await storeImportedMediaAsset(targetQuiz.id, asset, bytes);
+      const newId = needsRemap ? uuidv4() : asset.id;
+      if (needsRemap && !mediaIdMap.has(asset.id)) {
+        mediaIdMap.set(asset.id, newId);
+      }
+      remappedAssets.push(needsRemap ? { ...asset, id: newId } : asset);
     }
-  }
 
-  await saveQuiz(targetQuiz, false);
-  return targetQuiz;
+    const remappedCoverMediaId = remapMediaId(pkg.quiz.coverMediaId, mediaIdMap);
+    const remappedQuestions = existing
+      ? pkg.quiz.questions.map((q) => cloneQuestionWithFreshIds(q, mediaIdMap))
+      : pkg.quiz.questions.map((q) => remapQuestionMediaIds(q, mediaIdMap));
+
+    // If a quiz with the same ID already exists locally, assign a fresh ID so we never overwrite silently
+    const targetQuiz: Quiz = {
+      ...pkg.quiz,
+      id: targetQuizId,
+      title: existing ? `${pkg.quiz.title} (Imported)` : pkg.quiz.title,
+      coverMediaId: remappedCoverMediaId,
+      questions: remappedQuestions,
+      mediaAssets: remappedAssets,
+      updatedAt: now,
+    };
+
+    for (const asset of targetQuiz.mediaAssets) {
+      const bytes =
+        pkg.assets.get(asset.path) ?? pkg.assets.get(`assets/${asset.path}`);
+      if (bytes) {
+        await storeImportedMediaAsset(targetQuiz.id, asset, bytes);
+      }
+    }
+
+    await saveQuiz(targetQuiz, false);
+    return targetQuiz;
+  });
 }
 
 // ─── Question helpers ──────────────────────────────────────────────────────────
+
+function remapMediaId(
+  mediaId: string | undefined,
+  mediaIdMap?: Map<string, string>
+): string | undefined {
+  if (!mediaId) return undefined;
+  return mediaIdMap?.get(mediaId) ?? mediaId;
+}
+
+function remapQuestionMediaIds(
+  question: Question,
+  mediaIdMap: Map<string, string>
+): Question {
+  if (mediaIdMap.size === 0) return question;
+  const remappedMediaId = remapMediaId(question.mediaId, mediaIdMap);
+
+  if ('options' in question) {
+    const options = question.options.map((opt) => {
+      const optMediaId = remapMediaId(opt.mediaId, mediaIdMap);
+      return optMediaId !== undefined ? { ...opt, mediaId: optMediaId } : opt;
+    });
+    if (question.type === 'image_question') {
+      return {
+        ...question,
+        mediaId: remappedMediaId ?? question.mediaId,
+        options,
+      };
+    }
+    return {
+      ...question,
+      mediaId: remappedMediaId,
+      options,
+    };
+  }
+
+  return {
+    ...question,
+    mediaId: remappedMediaId,
+  };
+}
+
+function cloneOptionsWithFreshIds(
+  options: AnswerOption[],
+  mediaIdMap?: Map<string, string>
+): { options: AnswerOption[]; optionIdMap: Map<string, string> } {
+  const optionIdMap = new Map<string, string>();
+  const cloned = options.map((opt) => {
+    const newId = uuidv4();
+    optionIdMap.set(opt.id, newId);
+    const remappedMediaId = remapMediaId(opt.mediaId, mediaIdMap);
+    return {
+      ...opt,
+      id: newId,
+      ...(remappedMediaId !== undefined ? { mediaId: remappedMediaId } : {}),
+    };
+  });
+  return { options: cloned, optionIdMap };
+}
+
+export function cloneQuestionWithFreshIds(
+  question: Question,
+  mediaIdMap?: Map<string, string>
+): Question {
+  const newId = uuidv4();
+  const remappedMediaId = remapMediaId(question.mediaId, mediaIdMap);
+
+  switch (question.type) {
+    case 'multiple_choice': {
+      const { options, optionIdMap } = cloneOptionsWithFreshIds(question.options, mediaIdMap);
+      return {
+        ...question,
+        id: newId,
+        mediaId: remappedMediaId,
+        options,
+        correctAnswerId: optionIdMap.get(question.correctAnswerId) ?? question.correctAnswerId,
+      };
+    }
+    case 'image_question': {
+      const { options, optionIdMap } = cloneOptionsWithFreshIds(question.options, mediaIdMap);
+      return {
+        ...question,
+        id: newId,
+        mediaId: remappedMediaId ?? question.mediaId,
+        options,
+        correctAnswerId: optionIdMap.get(question.correctAnswerId) ?? question.correctAnswerId,
+      };
+    }
+    case 'multiple_select': {
+      const { options, optionIdMap } = cloneOptionsWithFreshIds(question.options, mediaIdMap);
+      return {
+        ...question,
+        id: newId,
+        mediaId: remappedMediaId,
+        options,
+        correctAnswerIds: question.correctAnswerIds.map(
+          (id) => optionIdMap.get(id) ?? id
+        ),
+      };
+    }
+    case 'matching_pairs':
+      return {
+        ...question,
+        id: newId,
+        mediaId: remappedMediaId,
+        pairs: question.pairs.map((pair) => ({
+          ...pair,
+          id: uuidv4(),
+        })),
+      };
+    case 'fill_in_the_blank':
+      return {
+        ...question,
+        id: newId,
+        mediaId: remappedMediaId,
+        acceptedAnswers: [...question.acceptedAnswers],
+      };
+    case 'true_false':
+      return {
+        ...question,
+        id: newId,
+        mediaId: remappedMediaId,
+      };
+  }
+}
+
+export async function copyQuestionToQuiz(
+  sourceQuizId: string,
+  sourceQuestion: Question,
+  targetQuizId: string
+): Promise<Quiz> {
+  return db.transaction('rw', db.quizzes, db.mediaAssets, async () => {
+    const targetQuiz = await getQuiz(targetQuizId);
+    if (!targetQuiz) throw new Error(`Target quiz ${targetQuizId} not found`);
+
+    const mediaIdMap = new Map<string, string>();
+    const clonedMediaAssets: MediaAsset[] = [];
+
+    if (sourceQuizId !== targetQuizId) {
+      const sourceQuiz = await getQuiz(sourceQuizId);
+      const referencedMediaIds = new Set<string>();
+      if (sourceQuestion.mediaId) {
+        referencedMediaIds.add(sourceQuestion.mediaId);
+      }
+      if ('options' in sourceQuestion) {
+        for (const opt of sourceQuestion.options) {
+          if (opt.mediaId) {
+            referencedMediaIds.add(opt.mediaId);
+          }
+        }
+      }
+
+      const now = new Date().toISOString();
+      for (const oldMediaId of referencedMediaIds) {
+        const existingRecord = await db.mediaAssets.get(oldMediaId);
+        if (!existingRecord) continue;
+
+        const newMediaId = uuidv4();
+        mediaIdMap.set(oldMediaId, newMediaId);
+
+        const dataCopy = existingRecord.data.slice(0);
+        await db.mediaAssets.put({
+          ...existingRecord,
+          id: newMediaId,
+          quizId: targetQuizId,
+          data: dataCopy,
+          createdAt: now,
+        });
+
+        const sourceAsset = sourceQuiz?.mediaAssets.find((a) => a.id === oldMediaId);
+        clonedMediaAssets.push(
+          sourceAsset
+            ? { ...sourceAsset, id: newMediaId }
+            : {
+                id: newMediaId,
+                type: existingRecord.type,
+                path: `assets/${existingRecord.type}s/${newMediaId}_${existingRecord.originalFilename}`,
+                mimeType: existingRecord.mimeType,
+                sizeBytes: existingRecord.sizeBytes,
+                originalFilename: existingRecord.originalFilename,
+              }
+        );
+      }
+    }
+
+    const clonedQuestion: Question = {
+      ...cloneQuestionWithFreshIds(sourceQuestion, mediaIdMap),
+      order: targetQuiz.questions.length,
+    };
+
+    const updatedQuiz: Quiz = {
+      ...targetQuiz,
+      questions: [...targetQuiz.questions, clonedQuestion],
+      mediaAssets:
+        clonedMediaAssets.length > 0
+          ? [...targetQuiz.mediaAssets, ...clonedMediaAssets]
+          : targetQuiz.mediaAssets,
+      updatedAt: new Date().toISOString(),
+    };
+
+    await saveQuiz(updatedQuiz, true);
+    return updatedQuiz;
+  });
+}
 
 export function createQuestion(
   type: Question['type'],

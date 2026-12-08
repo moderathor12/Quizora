@@ -1,8 +1,7 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
-import { v4 as uuidv4 } from 'uuid';
 import type { Quiz, Question, QuizSettings, MediaAsset } from '@quizora/quiz-schema';
-import { saveQuiz } from '../services/quiz-repository';
+import { saveQuiz, cloneQuestionWithFreshIds } from '../services/quiz-repository';
 
 // ─── Editor Store ──────────────────────────────────────────────────────────────
 //
@@ -206,8 +205,7 @@ export const useEditorStore = create<EditorStore>()(
         if (idx === -1) return {};
         const original = state.quiz.questions[idx];
         const copy: Question = {
-          ...original,
-          id: uuidv4(),
+          ...cloneQuestionWithFreshIds(original),
           order: idx + 1,
         };
         const nextQuestions = [...state.quiz.questions];

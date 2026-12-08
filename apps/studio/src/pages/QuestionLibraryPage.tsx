@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Library, CopyPlus } from 'lucide-react';
-import { v4 as uuidv4 } from 'uuid';
 import type { Question } from '@quizora/quiz-schema';
-import { getAllQuizzes, saveQuiz } from '../services/quiz-repository';
+import { getAllQuizzes, copyQuestionToQuiz } from '../services/quiz-repository';
 import type { QuizRecord } from '../services/database';
 import { useI18nStore } from '../app/i18n-store';
 
@@ -56,20 +55,9 @@ export function QuestionLibraryPage() {
     return true;
   });
 
-  const handleCopyToQuiz = async (source: Question) => {
-    const targetRecord = quizzes.find((r) => r.id === targetQuizId);
-    if (!targetRecord) return;
-    const cloned: Question = {
-      ...source,
-      id: uuidv4(),
-      order: targetRecord.quiz.questions.length,
-    };
-    const updatedQuiz = {
-      ...targetRecord.quiz,
-      questions: [...targetRecord.quiz.questions, cloned],
-      updatedAt: new Date().toISOString(),
-    };
-    await saveQuiz(updatedQuiz, true);
+  const handleCopyToQuiz = async (sourceQuizId: string, source: Question) => {
+    if (!targetQuizId) return;
+    const updatedQuiz = await copyQuestionToQuiz(sourceQuizId, source, targetQuizId);
     navigate(`/quizzes/${updatedQuiz.id}/edit`);
   };
 
@@ -179,7 +167,7 @@ export function QuestionLibraryPage() {
               <button
                 type="button"
                 disabled={!targetQuizId}
-                onClick={() => void handleCopyToQuiz(entry.question)}
+                onClick={() => void handleCopyToQuiz(entry.quizId, entry.question)}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
