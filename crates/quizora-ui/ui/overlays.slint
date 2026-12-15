@@ -1,0 +1,167 @@
+import { Theme } from "../../quizora-design-system/ui/tokens.slint";
+import { QButton } from "inputs.slint";
+
+export component QConfirmDialog inherits Rectangle {
+    in property <string> title;
+    in property <string> message;
+    in property <string> confirm-label: "Confirm";
+    in property <bool> danger: false;
+    callback confirmed();
+    callback cancelled();
+
+    background: #00000088;
+
+    TouchArea {
+        clicked => { root.cancelled(); }
+    }
+
+    Rectangle {
+        width: 420px;
+        height: 190px;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-radius: Theme.radius-lg;
+
+        TouchArea { }
+
+        VerticalLayout {
+            padding: Theme.space-6;
+            spacing: Theme.space-3;
+
+            Text {
+                text: root.title;
+                color: Theme.text-primary;
+                font-size: Theme.font-lg;
+                font-weight: 700;
+            }
+            Text {
+                text: root.message;
+                color: Theme.text-secondary;
+                font-size: Theme.font-base;
+                wrap: word-wrap;
+            }
+            Rectangle { vertical-stretch: 1; }
+            HorizontalLayout {
+                alignment: end;
+                spacing: Theme.space-2;
+                QButton {
+                    label: "Cancel";
+                    clicked => { root.cancelled(); }
+                }
+                QButton {
+                    label: root.confirm-label;
+                    primary: !root.danger;
+                    danger: root.danger;
+                    clicked => { root.confirmed(); }
+                }
+            }
+        }
+    }
+}
+
+export component QAboutDialog inherits Rectangle {
+    in property <string> app-name;
+    in property <string> app-version;
+    in property <string> copyright;
+    in property <string> slint-attribution;
+    callback close();
+
+    background: #00000088;
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    Rectangle {
+        width: 440px;
+        height: 240px;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-radius: Theme.radius-lg;
+
+        TouchArea { }
+
+        VerticalLayout {
+            padding: Theme.space-6;
+            spacing: Theme.space-3;
+
+            Text {
+                text: root.app-name + " v" + root.app-version;
+                color: Theme.text-primary;
+                font-size: Theme.font-lg;
+                font-weight: 700;
+            }
+            Text {
+                text: "Proprietary Desktop Software — Offline-First Architecture";
+                color: Theme.text-secondary;
+                font-size: Theme.font-base;
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.border;
+            }
+            Text {
+                text: root.copyright;
+                color: Theme.text-secondary;
+                font-size: Theme.font-sm;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.slint-attribution;
+                color: Theme.text-muted;
+                font-size: Theme.font-sm;
+                wrap: word-wrap;
+            }
+            Rectangle { vertical-stretch: 1; }
+            HorizontalLayout {
+                alignment: end;
+                QButton {
+                    label: "Close";
+                    primary: true;
+                    width: 84px;
+                    clicked => { root.close(); }
+                }
+            }
+        }
+    }
+}
+
+export component QToast inherits Rectangle {
+    in property <string> message;
+    in property <bool> is-error: false;
+    callback dismiss();
+
+    height: 38px;
+    border-radius: Theme.radius-md;
+    background: Theme.elevated;
+    border-width: 1px;
+    border-color: is-error ? Theme.error : Theme.accent;
+
+    HorizontalLayout {
+        padding-left: Theme.space-4;
+        padding-right: Theme.space-4;
+        spacing: Theme.space-3;
+        alignment: space-between;
+
+        Text {
+            text: root.message;
+            color: is-error ? Theme.error : Theme.text-primary;
+            font-size: Theme.font-base;
+            vertical-alignment: center;
+        }
+        TouchArea {
+            width: 20px;
+            mouse-cursor: pointer;
+            clicked => { root.dismiss(); }
+            Text {
+                text: "×";
+                color: Theme.text-secondary;
+                font-size: Theme.font-md;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

@@ -1,16 +1,17 @@
 # Quizora 2.0 — Development Status
 
 **Last Updated:** 2026-12-15  
-**Current Phase:** Phase 2 — Design System (Phase 0 & Phase 1 Complete)
+**Current Phase:** Phase 3 — Core Engine (Phase 0, Phase 1, Phase 2 Complete)
 
 ## Completed Tasks
 - [x] **Phase 0:** Audited existing Quizora 1.x repository, Git history (`efb270c`), `.quizx` v1.0 spec, Rust `quizx.rs` & `db.rs`, TypeScript `quiz-schema` & `game-core`, and local Windows environment.
 - [x] **Phase 0:** Created `docs/v2/PROJECT_AUDIT.md`, `docs/v2/ARCHITECTURE.md`, `docs/v2/TECH_STACK.md`, `docs/v2/MIGRATION_PLAN.md`, `docs/v2/ROADMAP.md`.
 - [x] **Phase 1:** Configured Rust `stable-x86_64-pc-windows-gnu` + WinLibs toolchain (`rustc 1.100.1`, `gcc 16.2.0`), initialized Cargo Workspace (`Cargo.toml`), all 12 `crates/quizora-*` crates, and both independent Slint apps (`quizora-studio`, `quizora-viewer`).
 - [x] **Phase 1 Quality Gate:** `cargo check --workspace`, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, and `cargo build -p quizora-studio -p quizora-viewer` all passed.
+- [x] **Phase 2:** Built Antigravity-inspired Dark & Light themes (`quizora-design-system`) and modular shared Slint component library (`inputs.slint`, `surfaces.slint`, `navigation.slint`, `overlays.slint`, `quiz_components.slint`) + `docs/v2/DESIGN_SYSTEM.md`.
 
 ## In Progress
-- [ ] **Phase 2 — Design System:** Expanding `quizora-design-system` and `quizora-ui` with the full Antigravity-inspired component library (application shell, titlebar, sidebar, nav items, toolbar, icon buttons, text fields, dropdowns, dialogs, context menus, tabs, tables, list rows, toast notifications, progress indicators, search, command palette, question blocks, answer options, inspector panels).
+- [ ] **Phase 3 — Core Engine:** Implementing full scoring, answer evaluation for all 9+1 question types, timer state machine, game session state machine, leaderboard ranking, and `.quizx` reader/writer with EOCD/CD security validation.
 
 ## Remaining Phases
 - [ ] Phase 3 — Core Engine

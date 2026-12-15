@@ -1,0 +1,160 @@
+import { Theme } from "../../quizora-design-system/ui/tokens.slint";
+import { QSearchInput } from "inputs.slint";
+
+export component QNavItem inherits Rectangle {
+    in property <string> label;
+    in property <string> icon-text: "•";
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 34px;
+    border-radius: Theme.radius-md;
+    background: active ? Theme.interactive : (ta.has-hover ? Theme.elevated : transparent);
+    border-width: active ? 1px : 0px;
+    border-color: Theme.border;
+
+    animate background { duration: 100ms; }
+
+    HorizontalLayout {
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-3;
+        spacing: Theme.space-2;
+
+        Text {
+            text: root.icon-text;
+            color: active ? Theme.accent : Theme.text-muted;
+            font-size: Theme.font-base;
+            vertical-alignment: center;
+        }
+
+        Text {
+            text: root.label;
+            color: active ? Theme.text-primary : Theme.text-secondary;
+            font-size: Theme.font-base;
+            font-weight: active ? 600 : 500;
+            vertical-alignment: center;
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component QTabItem inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 32px;
+    border-radius: Theme.radius-md;
+    background: active ? Theme.interactive : (ta.has-hover ? Theme.elevated : transparent);
+
+    HorizontalLayout {
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-3;
+        alignment: center;
+        Text {
+            text: root.label;
+            color: active ? Theme.text-primary : Theme.text-secondary;
+            font-size: Theme.font-base;
+            font-weight: active ? 600 : 500;
+            vertical-alignment: center;
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component QToolbar inherits Rectangle {
+    height: 44px;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: Theme.border;
+
+    HorizontalLayout {
+        padding-left: Theme.space-4;
+        padding-right: Theme.space-4;
+        spacing: Theme.space-3;
+        alignment: space-between;
+        @children
+    }
+}
+
+export struct CommandItem {
+    id: string,
+    title: string,
+    shortcut: string,
+}
+
+export component QCommandPalette inherits Rectangle {
+    in property <[CommandItem]> items;
+    in-out property <string> query: "";
+    callback executed(string);
+    callback close();
+
+    background: #00000088;
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    Rectangle {
+        y: 80px;
+        width: 520px;
+        height: Math.min(420px, 64px + root.items.length * 38px);
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-radius: Theme.radius-lg;
+
+        TouchArea { }
+
+        VerticalLayout {
+            padding: Theme.space-3;
+            spacing: Theme.space-2;
+
+            QSearchInput {
+                query <=> root.query;
+                placeholder: "Type a command or search...";
+            }
+
+            for item in root.items : Rectangle {
+                height: 34px;
+                border-radius: Theme.radius-md;
+                background: item-ta.has-hover ? Theme.interactive : transparent;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-3;
+                    padding-right: Theme.space-3;
+                    alignment: space-between;
+
+                    Text {
+                        text: item.title;
+                        color: Theme.text-primary;
+                        font-size: Theme.font-base;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: item.shortcut;
+                        color: Theme.text-muted;
+                        font-size: Theme.font-xs;
+                        vertical-alignment: center;
+                    }
+                }
+
+                item-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.executed(item.id);
+                        root.close();
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,327 @@
+import { Theme } from "../../quizora-design-system/ui/tokens.slint";
+
+export component QButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> danger: false;
+    in property <bool> ghost: false;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    height: 32px;
+    border-radius: Theme.radius-md;
+    background: !enabled ? Theme.elevated
+        : danger ? (ta.has-hover ? #EC9196 : Theme.error)
+        : primary ? (ta.has-hover ? Theme.accent-hover : Theme.accent)
+        : ghost ? (ta.has-hover ? Theme.interactive : transparent)
+        : (ta.has-hover ? Theme.interactive-hover : Theme.interactive);
+    border-width: (primary || danger || ghost) ? 0px : 1px;
+    border-color: Theme.border;
+    opacity: enabled ? 1.0 : 0.45;
+
+    animate background { duration: 120ms; }
+
+    HorizontalLayout {
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-3;
+        alignment: center;
+        Text {
+            text: root.label;
+            color: (primary || danger) ? Theme.text-on-accent : Theme.text-primary;
+            font-size: Theme.font-base;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component QIconButton inherits Rectangle {
+    in property <string> icon-text;
+    in property <string> tooltip-label: "";
+    in property <bool> active: false;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    width: 30px;
+    height: 30px;
+    border-radius: Theme.radius-md;
+    background: !enabled ? transparent
+        : active ? Theme.interactive
+        : (ta.has-hover ? Theme.interactive : transparent);
+    border-width: active ? 1px : 0px;
+    border-color: Theme.border;
+    opacity: enabled ? 1.0 : 0.4;
+
+    animate background { duration: 120ms; }
+
+    Text {
+        text: root.icon-text;
+        color: active ? Theme.accent : Theme.text-secondary;
+        font-size: Theme.font-md;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component QTextField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder: "";
+    in property <bool> enabled: true;
+    callback edited(string);
+    callback accepted(string);
+
+    height: 34px;
+    border-radius: Theme.radius-md;
+    background: Theme.elevated;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.border;
+
+    animate border-color { duration: 120ms; }
+
+    HorizontalLayout {
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-3;
+
+        input := TextInput {
+            text <=> root.text;
+            enabled: root.enabled;
+            color: Theme.text-primary;
+            font-size: Theme.font-base;
+            vertical-alignment: center;
+            single-line: true;
+            edited => { root.edited(self.text); }
+            accepted => { root.accepted(self.text); }
+        }
+    }
+
+    if root.text == "" && root.placeholder != "" : Text {
+        x: Theme.space-3;
+        text: root.placeholder;
+        color: Theme.text-muted;
+        font-size: Theme.font-base;
+        vertical-alignment: center;
+    }
+}
+
+export component QTextArea inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder: "";
+    in property <bool> enabled: true;
+    callback edited(string);
+
+    min-height: 84px;
+    border-radius: Theme.radius-md;
+    background: Theme.elevated;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.border;
+
+    animate border-color { duration: 120ms; }
+
+    input := TextInput {
+        x: Theme.space-3;
+        y: Theme.space-2;
+        width: parent.width - Theme.space-6;
+        height: parent.height - Theme.space-4;
+        text <=> root.text;
+        enabled: root.enabled;
+        color: Theme.text-primary;
+        font-size: Theme.font-base;
+        single-line: false;
+        wrap: word-wrap;
+        edited => { root.edited(self.text); }
+    }
+
+    if root.text == "" && root.placeholder != "" : Text {
+        x: Theme.space-3;
+        y: Theme.space-2;
+        text: root.placeholder;
+        color: Theme.text-muted;
+        font-size: Theme.font-base;
+    }
+}
+
+export component QSearchInput inherits Rectangle {
+    in-out property <string> query;
+    in property <string> placeholder: "Search...";
+    callback changed(string);
+
+    height: 32px;
+    border-radius: Theme.radius-md;
+    background: Theme.elevated;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.border;
+
+    HorizontalLayout {
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-2;
+        spacing: Theme.space-2;
+
+        Text {
+            text: "⌕";
+            color: Theme.text-muted;
+            font-size: Theme.font-md;
+            vertical-alignment: center;
+        }
+
+        input := TextInput {
+            horizontal-stretch: 1;
+            text <=> root.query;
+            color: Theme.text-primary;
+            font-size: Theme.font-base;
+            vertical-alignment: center;
+            single-line: true;
+            edited => { root.changed(self.text); }
+        }
+    }
+
+    if root.query == "" : Text {
+        x: Theme.space-8;
+        text: root.placeholder;
+        color: Theme.text-muted;
+        font-size: Theme.font-base;
+        vertical-alignment: center;
+    }
+}
+
+export component QToggle inherits Rectangle {
+    in-out property <bool> checked: false;
+    in property <string> label: "";
+    callback toggled(bool);
+
+    height: 28px;
+    HorizontalLayout {
+        spacing: Theme.space-2;
+        alignment: start;
+
+        Rectangle {
+            width: 36px;
+            height: 20px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 10px;
+            background: root.checked ? Theme.accent : Theme.interactive;
+            border-width: 1px;
+            border-color: root.checked ? Theme.accent : Theme.border;
+            animate background { duration: 140ms; }
+
+            Rectangle {
+                x: root.checked ? 18px : 2px;
+                y: 2px;
+                width: 14px;
+                height: 14px;
+                border-radius: 7px;
+                background: root.checked ? Theme.text-on-accent : Theme.text-secondary;
+                animate x { duration: 140ms; }
+            }
+        }
+
+        if root.label != "" : Text {
+            text: root.label;
+            color: Theme.text-primary;
+            font-size: Theme.font-base;
+            vertical-alignment: center;
+        }
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        }
+    }
+}
+
+export component QDropdown inherits Rectangle {
+    in property <[string]> options;
+    in-out property <int> selected-index: 0;
+    in property <string> label: "";
+    callback selected(int);
+
+    in-out property <bool> open: false;
+
+    height: 34px;
+    border-radius: Theme.radius-md;
+    background: Theme.elevated;
+    border-width: 1px;
+    border-color: root.open ? Theme.accent : Theme.border;
+
+    HorizontalLayout {
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-3;
+        alignment: space-between;
+
+        Text {
+            text: root.selected-index >= 0 && root.selected-index < root.options.length
+                ? root.options[root.selected-index]
+                : root.label;
+            color: Theme.text-primary;
+            font-size: Theme.font-base;
+            vertical-alignment: center;
+        }
+
+        Text {
+            text: root.open ? "▴" : "▾";
+            color: Theme.text-secondary;
+            font-size: Theme.font-sm;
+            vertical-alignment: center;
+        }
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.open = !root.open; }
+    }
+
+    if root.open : Rectangle {
+        y: parent.height + 4px;
+        width: parent.width;
+        height: root.options.length * 30px + 8px;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-radius: Theme.radius-md;
+        z: 100;
+
+        VerticalLayout {
+            padding: 4px;
+            for opt[idx] in root.options : Rectangle {
+                height: 30px;
+                border-radius: Theme.radius-sm;
+                background: idx == root.selected-index ? Theme.interactive
+                    : (opt-ta.has-hover ? Theme.elevated : transparent);
+
+                HorizontalLayout {
+                    padding-left: Theme.space-2;
+                    padding-right: Theme.space-2;
+                    Text {
+                        text: opt;
+                        color: idx == root.selected-index ? Theme.accent : Theme.text-primary;
+                        font-size: Theme.font-base;
+                        vertical-alignment: center;
+                    }
+                }
+
+                opt-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.selected-index = idx;
+                        root.open = false;
+                        root.selected(idx);
+                    }
+                }
+            }
+        }
+    }
+}

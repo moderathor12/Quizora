@@ -1,0 +1,100 @@
+import { Theme } from "../../quizora-design-system/ui/tokens.slint";
+
+export component QLogoMark inherits Rectangle {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: Theme.accent;
+
+    Text {
+        text: "Q";
+        color: Theme.text-on-accent;
+        font-size: 14px;
+        font-weight: 800;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component QTimerPill inherits Rectangle {
+    in property <int> seconds-remaining: 30;
+    in property <bool> urgent: false;
+
+    height: 28px;
+    min-width: 68px;
+    border-radius: Theme.radius-md;
+    background: Theme.elevated;
+    border-width: 1px;
+    border-color: urgent ? Theme.error : Theme.border;
+
+    HorizontalLayout {
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-3;
+        alignment: center;
+        Text {
+            text: root.seconds-remaining + "s";
+            color: urgent ? Theme.error : Theme.text-primary;
+            font-size: Theme.font-base;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component QAnswerOptionButton inherits Rectangle {
+    in property <string> letter;
+    in property <string> text;
+    in property <bool> selected: false;
+    in property <bool> revealed: false;
+    in property <bool> is-correct: false;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    min-height: 48px;
+    border-radius: Theme.radius-md;
+    background: revealed ? (is-correct ? #1B3B2B : (selected ? #3D1F24 : Theme.surface))
+        : selected ? Theme.interactive
+        : (ta.has-hover ? Theme.elevated : Theme.surface);
+    border-width: 1px;
+    border-color: revealed ? (is-correct ? Theme.success : (selected ? Theme.error : Theme.border))
+        : selected ? Theme.accent
+        : Theme.border;
+
+    animate background { duration: 120ms; }
+    animate border-color { duration: 120ms; }
+
+    HorizontalLayout {
+        padding: Theme.space-3;
+        spacing: Theme.space-3;
+
+        Rectangle {
+            width: 26px;
+            height: 26px;
+            border-radius: Theme.radius-sm;
+            background: selected ? Theme.accent : Theme.elevated;
+            Text {
+                text: root.letter;
+                color: selected ? Theme.text-on-accent : Theme.text-secondary;
+                font-size: Theme.font-sm;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: root.text;
+            color: Theme.text-primary;
+            font-size: Theme.font-md;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}

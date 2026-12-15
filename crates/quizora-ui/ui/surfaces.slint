@@ -1,0 +1,143 @@
+import { Theme } from "../../quizora-design-system/ui/tokens.slint";
+import { QButton } from "inputs.slint";
+
+export component QBadge inherits Rectangle {
+    in property <string> label;
+    in property <color> badge-color: Theme.accent;
+
+    height: 22px;
+    border-radius: Theme.radius-sm;
+    background: Theme.elevated;
+    border-width: 1px;
+    border-color: Theme.border;
+
+    HorizontalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
+        alignment: center;
+        Text {
+            text: root.label;
+            color: root.badge-color;
+            font-size: Theme.font-xs;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component QCard inherits Rectangle {
+    in property <bool> interactive: false;
+    callback clicked();
+
+    background: (interactive && ta.has-hover) ? Theme.elevated : Theme.surface;
+    border-width: 1px;
+    border-color: (interactive && ta.has-hover) ? Theme.accent : Theme.border;
+    border-radius: Theme.radius-lg;
+
+    animate background { duration: 120ms; }
+    animate border-color { duration: 120ms; }
+
+    ta := TouchArea {
+        enabled: root.interactive;
+        mouse-cursor: interactive ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    @children
+}
+
+export component QDivider inherits Rectangle {
+    height: 1px;
+    background: Theme.border;
+}
+
+export component QProgressBar inherits Rectangle {
+    in property <float> progress: 0.0; // 0.0..1.0
+    in property <color> bar-color: Theme.accent;
+
+    height: 6px;
+    border-radius: 3px;
+    background: Theme.elevated;
+    clip: true;
+
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        height: parent.height;
+        width: parent.width * Math.max(0.0, Math.min(1.0, root.progress));
+        border-radius: 3px;
+        background: root.bar-color;
+        animate width { duration: 150ms; }
+    }
+}
+
+export component QInspectorSection inherits Rectangle {
+    in property <string> title;
+
+    background: transparent;
+    VerticalLayout {
+        spacing: Theme.space-2;
+        Text {
+            text: root.title;
+            color: Theme.text-muted;
+            font-size: Theme.font-xs;
+            font-weight: 700;
+        }
+        @children
+    }
+}
+
+export component QListRow inherits Rectangle {
+    in property <bool> selected: false;
+    callback clicked();
+
+    height: 40px;
+    border-radius: Theme.radius-md;
+    background: selected ? Theme.interactive : (ta.has-hover ? Theme.elevated : transparent);
+    border-width: selected ? 1px : 0px;
+    border-color: Theme.border;
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    @children
+}
+
+export component QEmptyState inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <string> action-label: "";
+    callback action-clicked();
+
+    background: transparent;
+
+    VerticalLayout {
+        alignment: center;
+        spacing: Theme.space-3;
+
+        Text {
+            text: root.title;
+            color: Theme.text-primary;
+            font-size: Theme.font-lg;
+            font-weight: 700;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: root.subtitle;
+            color: Theme.text-secondary;
+            font-size: Theme.font-base;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if root.action-label != "" : HorizontalLayout {
+            alignment: center;
+            QButton {
+                label: root.action-label;
+                primary: true;
+                clicked => { root.action-clicked(); }
+            }
+        }
+    }
+}

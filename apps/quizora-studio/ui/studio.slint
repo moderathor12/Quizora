@@ -1,5 +1,14 @@
 import { Theme } from "../../../crates/quizora-design-system/ui/tokens.slint";
-import { QButton, QBadge, QAboutDialog } from "../../../crates/quizora-ui/ui/components.slint";
+import {
+    QButton,
+    QBadge,
+    QAboutDialog,
+    QToolbar,
+    QNavItem,
+    QLogoMark,
+    QCommandPalette,
+    CommandItem,
+} from "../../../crates/quizora-ui/ui/components.slint";
 
 export component StudioWindow inherits Window {
     title: "Quizora Studio";
@@ -14,56 +23,54 @@ export component StudioWindow inherits Window {
     in property <string> copyright-text: "";
     in property <string> slint-attribution: "";
     in-out property <bool> show-about: false;
+    in-out property <bool> show-command-palette: false;
+    in-out property <string> active-nav: "dashboard";
 
     VerticalLayout {
-        // Top Toolbar
-        Rectangle {
-            height: 44px;
-            background: Theme.surface;
-            border-width: 1px;
-            border-color: Theme.border;
+        QToolbar {
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                alignment: start;
+                QLogoMark { y: (parent.height - self.height) / 2; }
+                Text {
+                    text: "Quizora Studio";
+                    color: Theme.text-primary;
+                    font-size: Theme.font-md;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+                QBadge {
+                    y: (parent.height - self.height) / 2;
+                    label: "v" + root.app-version;
+                }
+            }
 
             HorizontalLayout {
-                padding-left: Theme.space-4;
-                padding-right: Theme.space-4;
-                spacing: Theme.space-3;
-                alignment: space-between;
-
-                HorizontalLayout {
-                    spacing: Theme.space-2;
-                    alignment: start;
-                    Text {
-                        text: "Quizora Studio";
-                        color: Theme.text-primary;
-                        font-size: Theme.font-md;
-                        font-weight: 700;
-                        vertical-alignment: center;
-                    }
-                    QBadge {
-                        label: "v" + root.app-version;
-                    }
+                spacing: Theme.space-2;
+                alignment: end;
+                QButton {
+                    y: (parent.height - self.height) / 2;
+                    label: "Commands";
+                    ghost: true;
+                    clicked => { root.show-command-palette = true; }
                 }
-
-                HorizontalLayout {
-                    spacing: Theme.space-2;
-                    alignment: end;
-                    QButton {
-                        label: Theme.dark-mode ? "Light Theme" : "Dark Theme";
-                        clicked => { Theme.dark-mode = !Theme.dark-mode; }
-                    }
-                    QButton {
-                        label: "About";
-                        clicked => { root.show-about = true; }
-                    }
+                QButton {
+                    y: (parent.height - self.height) / 2;
+                    label: Theme.dark-mode ? "Light" : "Dark";
+                    clicked => { Theme.dark-mode = !Theme.dark-mode; }
+                }
+                QButton {
+                    y: (parent.height - self.height) / 2;
+                    label: "About";
+                    clicked => { root.show-about = true; }
                 }
             }
         }
 
-        // Main Workspace Area
         HorizontalLayout {
             vertical-stretch: 1;
 
-            // Sidebar
+            // Compact Sidebar
             Rectangle {
                 width: 220px;
                 background: Theme.surface;
@@ -72,17 +79,44 @@ export component StudioWindow inherits Window {
 
                 VerticalLayout {
                     padding: Theme.space-3;
-                    spacing: Theme.space-2;
+                    spacing: Theme.space-1;
                     Text {
                         text: "WORKSPACE";
                         color: Theme.text-muted;
                         font-size: Theme.font-xs;
                         font-weight: 700;
                     }
-                    QButton { label: "Dashboard"; primary: true; }
-                    QButton { label: "Quiz Library"; }
-                    QButton { label: "Templates"; }
-                    QButton { label: "Media Library"; }
+                    Rectangle { height: Theme.space-1; }
+                    QNavItem {
+                        icon-text: "◈";
+                        label: "Dashboard";
+                        active: root.active-nav == "dashboard";
+                        clicked => { root.active-nav = "dashboard"; }
+                    }
+                    QNavItem {
+                        icon-text: "▤";
+                        label: "Quiz Library";
+                        active: root.active-nav == "library";
+                        clicked => { root.active-nav = "library"; }
+                    }
+                    QNavItem {
+                        icon-text: "✎";
+                        label: "Quiz Editor";
+                        active: root.active-nav == "editor";
+                        clicked => { root.active-nav = "editor"; }
+                    }
+                    QNavItem {
+                        icon-text: "◫";
+                        label: "Templates";
+                        active: root.active-nav == "templates";
+                        clicked => { root.active-nav = "templates"; }
+                    }
+                    QNavItem {
+                        icon-text: "▣";
+                        label: "Media Library";
+                        active: root.active-nav == "media";
+                        clicked => { root.active-nav = "media"; }
+                    }
                 }
             }
 
@@ -102,7 +136,7 @@ export component StudioWindow inherits Window {
                         horizontal-alignment: center;
                     }
                     Text {
-                        text: "Native Rust + Slint authoring workspace ready for Phase 2-5 implementation.";
+                        text: "Section: " + root.active-nav;
                         color: Theme.text-secondary;
                         font-size: Theme.font-base;
                         horizontal-alignment: center;
@@ -110,6 +144,21 @@ export component StudioWindow inherits Window {
                 }
             }
         }
+    }
+
+    if root.show-command-palette : QCommandPalette {
+        width: 100%;
+        height: 100%;
+        items: [
+            { id: "new-quiz", title: "Create New Quiz", shortcut: "Ctrl+N" },
+            { id: "toggle-theme", title: "Toggle Dark / Light Theme", shortcut: "Ctrl+T" },
+            { id: "about", title: "About Quizora Studio", shortcut: "" },
+        ];
+        executed(id) => {
+            if (id == "toggle-theme") { Theme.dark-mode = !Theme.dark-mode; }
+            if (id == "about") { root.show-about = true; }
+        }
+        close => { root.show-command-palette = false; }
     }
 
     if root.show-about : QAboutDialog {
