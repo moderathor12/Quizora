@@ -1,7 +1,7 @@
 # Quizora 2.0 — Development Status
 
 **Last Updated:** 2026-12-15  
-**Current Phase:** Phase 3 — Core Engine (Phase 0, Phase 1, Phase 2 Complete)
+**Current Phase:** Phase 4 — Storage (Phase 0, 1, 2, 3 Complete)
 
 ## Completed Tasks
 - [x] **Phase 0:** Audited existing Quizora 1.x repository, Git history (`efb270c`), `.quizx` v1.0 spec, Rust `quizx.rs` & `db.rs`, TypeScript `quiz-schema` & `game-core`, and local Windows environment.
@@ -9,9 +9,10 @@
 - [x] **Phase 1:** Configured Rust `stable-x86_64-pc-windows-gnu` + WinLibs toolchain (`rustc 1.100.1`, `gcc 16.2.0`), initialized Cargo Workspace (`Cargo.toml`), all 12 `crates/quizora-*` crates, and both independent Slint apps (`quizora-studio`, `quizora-viewer`).
 - [x] **Phase 1 Quality Gate:** `cargo check --workspace`, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, and `cargo build -p quizora-studio -p quizora-viewer` all passed.
 - [x] **Phase 2:** Built Antigravity-inspired Dark & Light themes (`quizora-design-system`) and modular shared Slint component library (`inputs.slint`, `surfaces.slint`, `navigation.slint`, `overlays.slint`, `quiz_components.slint`) + `docs/v2/DESIGN_SYSTEM.md`.
+- [x] **Phase 3:** Implemented full quiz engine (`quizora-quiz-engine`: all 9+1 question types, time-bonus scoring, explicit state machine, timer, deterministic leaderboard) and `.quizx` package reader/atomic writer with EOCD/CD duplicate detection, path/extension/bomb security, and SHA-256 verification (`quizora-quizx`).
 
 ## In Progress
-- [ ] **Phase 3 — Core Engine:** Implementing full scoring, answer evaluation for all 9+1 question types, timer state machine, game session state machine, leaderboard ranking, and `.quizx` reader/writer with EOCD/CD security validation.
+- [ ] **Phase 4 — Storage:** Implementing normalized SQLite schema, versioned migrations, transactional Studio & Viewer CRUD, autosave, backup/restore, and recent files.
 
 ## Remaining Phases
 - [ ] Phase 3 — Core Engine
