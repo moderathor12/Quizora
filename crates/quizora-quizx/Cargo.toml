@@ -1,0 +1,19 @@
+[package]
+name = "quizora-quizx"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+chrono.workspace = true
+hex.workspace = true
+quizora-common = { path = "../quizora-common" }
+quizora-media = { path = "../quizora-media" }
+quizora-schema = { path = "../quizora-schema" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+zip.workspace = true

@@ -1,0 +1,22 @@
+[package]
+name = "quizora-studio"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "quizora-studio"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+quizora-common = { path = "../../crates/quizora-common" }
+quizora-core = { path = "../../crates/quizora-core" }
+quizora-design-system = { path = "../../crates/quizora-design-system" }
+quizora-ui = { path = "../../crates/quizora-ui" }
+slint.workspace = true
+tracing.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true

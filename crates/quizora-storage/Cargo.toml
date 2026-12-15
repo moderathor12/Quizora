@@ -1,0 +1,14 @@
+[package]
+name = "quizora-storage"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+quizora-common = { path = "../quizora-common" }
+quizora-schema = { path = "../quizora-schema" }
+rusqlite.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true

@@ -1,0 +1,9 @@
+[package]
+name = "quizora-design-system"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+slint.workspace = true

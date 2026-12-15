@@ -1,0 +1,124 @@
+import { Theme } from "../../../crates/quizora-design-system/ui/tokens.slint";
+import { QButton, QBadge, QAboutDialog } from "../../../crates/quizora-ui/ui/components.slint";
+
+export component StudioWindow inherits Window {
+    title: "Quizora Studio";
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    min-width: 960px;
+    min-height: 640px;
+    background: Theme.bg;
+
+    in property <string> app-name: "Quizora Studio";
+    in property <string> app-version: "2.0.0";
+    in property <string> copyright-text: "";
+    in property <string> slint-attribution: "";
+    in-out property <bool> show-about: false;
+
+    VerticalLayout {
+        // Top Toolbar
+        Rectangle {
+            height: 44px;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+
+            HorizontalLayout {
+                padding-left: Theme.space-4;
+                padding-right: Theme.space-4;
+                spacing: Theme.space-3;
+                alignment: space-between;
+
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    alignment: start;
+                    Text {
+                        text: "Quizora Studio";
+                        color: Theme.text-primary;
+                        font-size: Theme.font-md;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                    QBadge {
+                        label: "v" + root.app-version;
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    alignment: end;
+                    QButton {
+                        label: Theme.dark-mode ? "Light Theme" : "Dark Theme";
+                        clicked => { Theme.dark-mode = !Theme.dark-mode; }
+                    }
+                    QButton {
+                        label: "About";
+                        clicked => { root.show-about = true; }
+                    }
+                }
+            }
+        }
+
+        // Main Workspace Area
+        HorizontalLayout {
+            vertical-stretch: 1;
+
+            // Sidebar
+            Rectangle {
+                width: 220px;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: Theme.border;
+
+                VerticalLayout {
+                    padding: Theme.space-3;
+                    spacing: Theme.space-2;
+                    Text {
+                        text: "WORKSPACE";
+                        color: Theme.text-muted;
+                        font-size: Theme.font-xs;
+                        font-weight: 700;
+                    }
+                    QButton { label: "Dashboard"; primary: true; }
+                    QButton { label: "Quiz Library"; }
+                    QButton { label: "Templates"; }
+                    QButton { label: "Media Library"; }
+                }
+            }
+
+            // Center Content
+            Rectangle {
+                horizontal-stretch: 1;
+                background: Theme.bg;
+
+                VerticalLayout {
+                    alignment: center;
+                    spacing: Theme.space-3;
+                    Text {
+                        text: "Quizora Studio 2.0";
+                        color: Theme.text-primary;
+                        font-size: Theme.font-xl;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: "Native Rust + Slint authoring workspace ready for Phase 2-5 implementation.";
+                        color: Theme.text-secondary;
+                        font-size: Theme.font-base;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+
+    if root.show-about : QAboutDialog {
+        width: 100%;
+        height: 100%;
+        app-name: root.app-name;
+        app-version: root.app-version;
+        copyright: root.copyright-text;
+        slint-attribution: root.slint-attribution;
+        close => { root.show-about = false; }
+    }
+}

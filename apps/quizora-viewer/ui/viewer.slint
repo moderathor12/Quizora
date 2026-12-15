@@ -1,0 +1,105 @@
+import { Theme } from "../../../crates/quizora-design-system/ui/tokens.slint";
+import { QButton, QBadge, QAboutDialog } from "../../../crates/quizora-ui/ui/components.slint";
+
+export component ViewerWindow inherits Window {
+    title: "Quizora Viewer";
+    preferred-width: 1280px;
+    preferred-height: 720px;
+    min-width: 800px;
+    min-height: 600px;
+    background: Theme.bg;
+
+    in property <string> app-name: "Quizora Viewer";
+    in property <string> app-version: "2.0.0";
+    in property <string> copyright-text: "";
+    in property <string> slint-attribution: "";
+    in-out property <bool> show-about: false;
+
+    VerticalLayout {
+        // Top Bar
+        Rectangle {
+            height: 44px;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+
+            HorizontalLayout {
+                padding-left: Theme.space-4;
+                padding-right: Theme.space-4;
+                spacing: Theme.space-3;
+                alignment: space-between;
+
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    alignment: start;
+                    Text {
+                        text: "Quizora Viewer";
+                        color: Theme.text-primary;
+                        font-size: Theme.font-md;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                    QBadge {
+                        label: "Offline Ready";
+                        badge-color: Theme.success;
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    alignment: end;
+                    QButton {
+                        label: Theme.dark-mode ? "Light Theme" : "Dark Theme";
+                        clicked => { Theme.dark-mode = !Theme.dark-mode; }
+                    }
+                    QButton {
+                        label: "About";
+                        clicked => { root.show-about = true; }
+                    }
+                }
+            }
+        }
+
+        // Home Stage
+        Rectangle {
+            vertical-stretch: 1;
+            background: Theme.bg;
+
+            VerticalLayout {
+                alignment: center;
+                spacing: Theme.space-4;
+
+                Text {
+                    text: "Open a .quizx package to begin";
+                    color: Theme.text-primary;
+                    font-size: Theme.font-xl;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: "Classroom presentation engine — 100% offline, deterministic scoring.";
+                    color: Theme.text-secondary;
+                    font-size: Theme.font-base;
+                    horizontal-alignment: center;
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    QButton {
+                        label: "Open .quizx File";
+                        primary: true;
+                    }
+                }
+            }
+        }
+    }
+
+    if root.show-about : QAboutDialog {
+        width: 100%;
+        height: 100%;
+        app-name: root.app-name;
+        app-version: root.app-version;
+        copyright: root.copyright-text;
+        slint-attribution: root.slint-attribution;
+        close => { root.show-about = false; }
+    }
+}

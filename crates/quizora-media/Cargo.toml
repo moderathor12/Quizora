@@ -1,0 +1,14 @@
+[package]
+name = "quizora-media"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+quizora-common = { path = "../quizora-common" }
+quizora-schema = { path = "../quizora-schema" }
+sha2.workspace = true
+hex.workspace = true
+thiserror.workspace = true
+uuid.workspace = true

@@ -1,0 +1,130 @@
+import { Theme } from "../../quizora-design-system/ui/tokens.slint";
+
+export component QButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    height: 32px;
+    border-radius: Theme.radius-md;
+    background: !enabled ? Theme.elevated
+        : primary ? (ta.has-hover ? Theme.accent-hover : Theme.accent)
+        : (ta.has-hover ? Theme.interactive-hover : Theme.interactive);
+    border-width: primary ? 0px : 1px;
+    border-color: Theme.border;
+    opacity: enabled ? 1.0 : 0.5;
+
+    animate background { duration: 120ms; }
+
+    HorizontalLayout {
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-3;
+        alignment: center;
+        Text {
+            text: root.label;
+            color: primary ? Theme.text-on-accent : Theme.text-primary;
+            font-size: Theme.font-base;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component QBadge inherits Rectangle {
+    in property <string> label;
+    in property <color> badge-color: Theme.accent;
+
+    height: 22px;
+    border-radius: Theme.radius-sm;
+    background: Theme.elevated;
+    border-width: 1px;
+    border-color: Theme.border;
+
+    HorizontalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
+        alignment: center;
+        Text {
+            text: root.label;
+            color: root.badge-color;
+            font-size: Theme.font-xs;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component QAboutDialog inherits Rectangle {
+    in property <string> app-name;
+    in property <string> app-version;
+    in property <string> copyright;
+    in property <string> slint-attribution;
+    callback close();
+
+    background: #00000088;
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    Rectangle {
+        width: 440px;
+        height: 240px;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-radius: Theme.radius-lg;
+
+        TouchArea { } // absorb clicks inside dialog
+
+        VerticalLayout {
+            padding: Theme.space-6;
+            spacing: Theme.space-3;
+
+            Text {
+                text: root.app-name + " v" + root.app-version;
+                color: Theme.text-primary;
+                font-size: Theme.font-lg;
+                font-weight: 700;
+            }
+            Text {
+                text: "Proprietary Desktop Software — Offline-First Architecture";
+                color: Theme.text-secondary;
+                font-size: Theme.font-base;
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.border;
+            }
+            Text {
+                text: root.copyright;
+                color: Theme.text-secondary;
+                font-size: Theme.font-sm;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.slint-attribution;
+                color: Theme.text-muted;
+                font-size: Theme.font-sm;
+                wrap: word-wrap;
+            }
+            Rectangle { vertical-stretch: 1; }
+            HorizontalLayout {
+                alignment: end;
+                QButton {
+                    label: "Close";
+                    primary: true;
+                    width: 84px;
+                    clicked => { root.close(); }
+                }
+            }
+        }
+    }
+}

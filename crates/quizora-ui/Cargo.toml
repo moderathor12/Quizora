@@ -1,0 +1,10 @@
+[package]
+name = "quizora-ui"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+quizora-design-system = { path = "../quizora-design-system" }
+slint.workspace = true

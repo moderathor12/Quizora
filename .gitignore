@@ -5,6 +5,10 @@ build/
 coverage/
 *.tsbuildinfo
 src-tauri/target/
+target/
+*.db
+*.db-wal
+*.db-shm
 *.quizx
 .env
 .env.local

@@ -1,0 +1,18 @@
+[package]
+name = "quizora-core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+quizora-common = { path = "../quizora-common" }
+quizora-import-export = { path = "../quizora-import-export" }
+quizora-presentation = { path = "../quizora-presentation" }
+quizora-quiz-engine = { path = "../quizora-quiz-engine" }
+quizora-schema = { path = "../quizora-schema" }
+quizora-settings = { path = "../quizora-settings" }
+quizora-storage = { path = "../quizora-storage" }
+thiserror.workspace = true
+tracing.workspace = true
+uuid.workspace = true

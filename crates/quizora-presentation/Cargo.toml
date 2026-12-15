@@ -1,0 +1,13 @@
+[package]
+name = "quizora-presentation"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+quizora-common = { path = "../quizora-common" }
+quizora-quiz-engine = { path = "../quizora-quiz-engine" }
+quizora-schema = { path = "../quizora-schema" }
+thiserror.workspace = true
+uuid.workspace = true

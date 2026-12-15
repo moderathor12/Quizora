@@ -1,0 +1,51 @@
+[workspace]
+resolver = "2"
+members = [
+    "apps/quizora-studio",
+    "apps/quizora-viewer",
+    "crates/quizora-common",
+    "crates/quizora-schema",
+    "crates/quizora-quiz-engine",
+    "crates/quizora-quizx",
+    "crates/quizora-media",
+    "crates/quizora-storage",
+    "crates/quizora-settings",
+    "crates/quizora-import-export",
+    "crates/quizora-presentation",
+    "crates/quizora-core",
+    "crates/quizora-design-system",
+    "crates/quizora-ui",
+]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2021"
+authors = ["Quizora"]
+license = "LicenseRef-Proprietary"
+rust-version = "1.78"
+
+[workspace.dependencies]
+anyhow = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+directories = "5.0"
+hex = "0.4"
+rfd = "0.15"
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+slint = { version = "1.9", default-features = false, features = ["compat-1-2", "backend-winit", "renderer-femtovg", "renderer-software"] }
+slint-build = "1.9"
+tempfile = "3.14"
+thiserror = "2.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+uuid = { version = "1.11", features = ["v4", "serde"] }
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

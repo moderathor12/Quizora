@@ -1,0 +1,14 @@
+[package]
+name = "quizora-import-export"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+quizora-common = { path = "../quizora-common" }
+quizora-media = { path = "../quizora-media" }
+quizora-quizx = { path = "../quizora-quizx" }
+quizora-schema = { path = "../quizora-schema" }
+quizora-storage = { path = "../quizora-storage" }
+thiserror.workspace = true

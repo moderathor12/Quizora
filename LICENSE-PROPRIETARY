@@ -1,0 +1,12 @@
+Quizora 2.0 Proprietary Software License
+
+Copyright (c) 2026 Quizora. All rights reserved.
+
+This software and associated documentation files (the "Software") are proprietary
+and confidential. Unauthorized copying, distribution, modification, or reverse
+engineering of the Software, via any medium, is strictly prohibited without
+express written permission from the copyright holder.
+
+Third-Party Attributions:
+Quizora 2.0 uses Slint (https://slint.dev) under the Royalty-Free License,
+along with open-source Rust crates listed in THIRD_PARTY_LICENSES.md.

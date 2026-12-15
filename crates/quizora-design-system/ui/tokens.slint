@@ -1,0 +1,50 @@
+// Antigravity-inspired Quizora 2.0 Design System Tokens (4px grid, Dark & Light themes)
+
+export global Theme {
+    in-out property <bool> dark-mode: true;
+
+    // Color Palette
+    out property <color> bg: dark-mode ? #111315 : #F7F8FA;
+    out property <color> surface: dark-mode ? #171A1D : #FFFFFF;
+    out property <color> elevated: dark-mode ? #1D2125 : #F0F2F5;
+    out property <color> interactive: dark-mode ? #242A30 : #E5E8EE;
+    out property <color> interactive-hover: dark-mode ? #2C333A : #DCE0E8;
+
+    out property <color> text-primary: dark-mode ? #E7E9EC : #111315;
+    out property <color> text-secondary: dark-mode ? #9299A1 : #525866;
+    out property <color> text-muted: dark-mode ? #666E78 : #868E9B;
+    out property <color> text-on-accent: #0F1115;
+
+    out property <color> border: dark-mode ? #2A3036 : #DDE1E8;
+    out property <color> border-subtle: dark-mode ? #21262B : #EAEDF2;
+
+    out property <color> accent: dark-mode ? #8B9CFB : #4F63E7;
+    out property <color> accent-hover: dark-mode ? #9EADFC : #3E52D6;
+    out property <color> secondary-accent: dark-mode ? #79C8D8 : #1D8FA6;
+
+    out property <color> success: dark-mode ? #79C99A : #238A53;
+    out property <color> warning: dark-mode ? #E8BD76 : #C6831B;
+    out property <color> error: dark-mode ? #E47D83 : #CF3B46;
+
+    // 4px Spacing Grid
+    out property <length> space-1: 4px;
+    out property <length> space-2: 8px;
+    out property <length> space-3: 12px;
+    out property <length> space-4: 16px;
+    out property <length> space-5: 20px;
+    out property <length> space-6: 24px;
+    out property <length> space-8: 32px;
+
+    // Radii (Restrained, crisp desktop feel)
+    out property <length> radius-sm: 4px;
+    out property <length> radius-md: 6px;
+    out property <length> radius-lg: 8px;
+
+    // Typography
+    out property <length> font-xs: 11px;
+    out property <length> font-sm: 12px;
+    out property <length> font-base: 13px;
+    out property <length> font-md: 15px;
+    out property <length> font-lg: 18px;
+    out property <length> font-xl: 22px;
+}
