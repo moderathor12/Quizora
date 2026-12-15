@@ -1,7 +1,7 @@
 # Quizora 2.0 — Development Status
 
 **Last Updated:** 2026-12-15  
-**Current Phase:** Phase 4 — Storage (Phase 0, 1, 2, 3 Complete)
+**Current Phase:** Phase 5 — Quizora Studio (Phase 0, 1, 2, 3, 4 Complete)
 
 ## Completed Tasks
 - [x] **Phase 0:** Audited existing Quizora 1.x repository, Git history (`efb270c`), `.quizx` v1.0 spec, Rust `quizx.rs` & `db.rs`, TypeScript `quiz-schema` & `game-core`, and local Windows environment.
@@ -10,9 +10,10 @@
 - [x] **Phase 1 Quality Gate:** `cargo check --workspace`, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, and `cargo build -p quizora-studio -p quizora-viewer` all passed.
 - [x] **Phase 2:** Built Antigravity-inspired Dark & Light themes (`quizora-design-system`) and modular shared Slint component library (`inputs.slint`, `surfaces.slint`, `navigation.slint`, `overlays.slint`, `quiz_components.slint`) + `docs/v2/DESIGN_SYSTEM.md`.
 - [x] **Phase 3:** Implemented full quiz engine (`quizora-quiz-engine`: all 9+1 question types, time-bonus scoring, explicit state machine, timer, deterministic leaderboard) and `.quizx` package reader/atomic writer with EOCD/CD duplicate detection, path/extension/bomb security, and SHA-256 verification (`quizora-quizx`).
+- [x] **Phase 4:** Implemented normalized SQLite schema (`quizora-storage`), versioned migrations (`PRAGMA user_version`), transactional Studio & Viewer CRUD, online backup/restore with integrity check, and `docs/v2/DATABASE_SCHEMA.md`.
 
 ## In Progress
-- [ ] **Phase 4 — Storage:** Implementing normalized SQLite schema, versioned migrations, transactional Studio & Viewer CRUD, autosave, backup/restore, and recent files.
+- [ ] **Phase 5 — Quizora Studio:** Wiring `quizora-core`, `quizora-import-export`, and `quizora-studio` Slint UI to real SQLite persistence, undo/redo, autosave, multi-panel quiz editor (all 9 question types), media library, templates, quiz library, preview, and `.quizx` export/import.
 
 ## Remaining Phases
 - [ ] Phase 3 — Core Engine
