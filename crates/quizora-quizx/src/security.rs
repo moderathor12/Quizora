@@ -1,7 +1,4 @@
-use crate::{
-    QuizxError, MAX_COMPRESSED_BYTES, MAX_COMPRESSION_RATIO, MAX_ENTRY_COUNT, MAX_PATH_LENGTH,
-    RATIO_CHECK_MIN_BYTES,
-};
+use crate::{QuizxError, QuizxLimits};
 use std::collections::HashSet;
 use std::io::{Read, Seek, SeekFrom};
 
@@ -20,9 +17,18 @@ const ALLOWED_DIR_ENTRIES: &[&str] = &[
     "assets/videos/",
 ];
 
-pub fn has_basic_safe_path_chars(path: &str) -> bool {
+pub fn normalize_archive_path(path: &str) -> String {
+    path.trim_start_matches("./")
+        .split('/')
+        .filter(|s| !s.is_empty() && *s != ".")
+        .collect::<Vec<_>>()
+        .join("/")
+        .to_ascii_lowercase()
+}
+
+pub fn has_basic_safe_path_chars(path: &str, max_len: usize) -> bool {
     if path.is_empty()
-        || path.len() > MAX_PATH_LENGTH
+        || path.len() > max_len
         || path.contains('\0')
         || path.contains('\\')
         || path.contains(':')
@@ -54,8 +60,8 @@ pub fn has_basic_safe_path_chars(path: &str) -> bool {
     true
 }
 
-pub fn is_safe_archive_path(path: &str) -> bool {
-    if !has_basic_safe_path_chars(path) || path.ends_with('/') {
+pub fn is_safe_archive_path(path: &str, max_len: usize) -> bool {
+    if !has_basic_safe_path_chars(path, max_len) || path.ends_with('/') {
         return false;
     }
 
@@ -81,16 +87,21 @@ pub fn is_allowed_directory_entry(path: &str) -> bool {
     ALLOWED_DIR_ENTRIES.contains(&path)
 }
 
-pub fn check_compression_ratio(compressed: u64, uncompressed: u64) -> Result<(), QuizxError> {
-    if uncompressed > RATIO_CHECK_MIN_BYTES {
+pub fn check_compression_ratio(
+    compressed: u64,
+    uncompressed: u64,
+    limits: &QuizxLimits,
+) -> Result<(), QuizxError> {
+    if uncompressed > limits.ratio_check_min_bytes {
         if compressed == 0 {
-            return Err(QuizxError::LimitExceeded(
+            return Err(QuizxError::ResourceLimitExceeded(
                 "Zero compressed size for large entry".into(),
             ));
         }
-        if uncompressed / compressed > MAX_COMPRESSION_RATIO {
-            return Err(QuizxError::LimitExceeded(format!(
-                "Compression ratio exceeds {MAX_COMPRESSION_RATIO}:1"
+        if uncompressed / compressed > limits.max_compression_ratio {
+            return Err(QuizxError::ResourceLimitExceeded(format!(
+                "Compression ratio exceeds {}:1",
+                limits.max_compression_ratio
             )));
         }
     }
@@ -98,26 +109,30 @@ pub fn check_compression_ratio(compressed: u64, uncompressed: u64) -> Result<(),
 }
 
 /// Validates ZIP End-of-Central-Directory and Central Directory headers directly from raw bytes
-/// before `zip::ZipArchive` can collapse duplicate entry names.
+/// before `zip::ZipArchive` can collapse duplicate entry names or allocate oversized buffers.
 pub fn validate_zip_central_directory<R: Read + Seek>(
     reader: &mut R,
     file_len: u64,
+    limits: &QuizxLimits,
 ) -> Result<(), QuizxError> {
     if file_len < EOCD_MIN_LEN {
-        return Err(QuizxError::InvalidFormat(
+        return Err(QuizxError::InvalidArchive(
             "Archive too small to contain ZIP End of Central Directory".into(),
         ));
     }
-    if file_len > MAX_COMPRESSED_BYTES {
-        return Err(QuizxError::LimitExceeded(
-            "Package exceeds maximum compressed size (500 MB)".into(),
-        ));
+    if file_len > limits.max_compressed_bytes {
+        return Err(QuizxError::ResourceLimitExceeded(format!(
+            "Package exceeds maximum compressed size ({} bytes)",
+            limits.max_compressed_bytes
+        )));
     }
 
     let tail_len_u64 = file_len.min(EOCD_MIN_LEN + MAX_ZIP_COMMENT_BYTES);
-    let tail_start = file_len.saturating_sub(tail_len_u64);
+    let tail_start = file_len
+        .checked_sub(tail_len_u64)
+        .ok_or_else(|| QuizxError::InvalidArchive("Invalid archive tail offset".into()))?;
     let tail_len = usize::try_from(tail_len_u64)
-        .map_err(|_| QuizxError::InvalidFormat("Invalid archive tail length".into()))?;
+        .map_err(|_| QuizxError::InvalidArchive("Invalid archive tail length".into()))?;
 
     reader.seek(SeekFrom::Start(tail_start))?;
     let mut tail = vec![0u8; tail_len];
@@ -128,7 +143,11 @@ pub fn validate_zip_central_directory<R: Read + Seek>(
         for pos in (0..=tail.len() - (EOCD_MIN_LEN as usize)).rev() {
             if &tail[pos..pos + 4] == b"PK\x05\x06" {
                 let comment_len = u16::from_le_bytes([tail[pos + 20], tail[pos + 21]]) as usize;
-                if pos + (EOCD_MIN_LEN as usize) + comment_len == tail.len() {
+                if pos
+                    .checked_add(EOCD_MIN_LEN as usize)
+                    .and_then(|v| v.checked_add(comment_len))
+                    == Some(tail.len())
+                {
                     eocd_pos = Some(pos);
                     break;
                 }
@@ -137,15 +156,17 @@ pub fn validate_zip_central_directory<R: Read + Seek>(
     }
 
     let pos = eocd_pos.ok_or_else(|| {
-        QuizxError::InvalidFormat("Missing or truncated ZIP End of Central Directory".into())
+        QuizxError::InvalidArchive("Missing or truncated ZIP End of Central Directory".into())
     })?;
     let eocd = &tail[pos..pos + (EOCD_MIN_LEN as usize)];
-    let eocd_abs_offset = tail_start + pos as u64;
+    let eocd_abs_offset = tail_start
+        .checked_add(pos as u64)
+        .ok_or_else(|| QuizxError::InvalidArchive("EOCD offset overflow".into()))?;
 
     let disk_num = u16::from_le_bytes([eocd[4], eocd[5]]);
     let cd_start_disk = u16::from_le_bytes([eocd[6], eocd[7]]);
     if disk_num != 0 || cd_start_disk != 0 {
-        return Err(QuizxError::InvalidFormat(
+        return Err(QuizxError::InvalidArchive(
             "Multi-disk ZIP archives are not supported".into(),
         ));
     }
@@ -154,21 +175,22 @@ pub fn validate_zip_central_directory<R: Read + Seek>(
     let cd_size = u32::from_le_bytes([eocd[12], eocd[13], eocd[14], eocd[15]]) as u64;
     let cd_offset = u32::from_le_bytes([eocd[16], eocd[17], eocd[18], eocd[19]]) as u64;
 
-    if total_entries > MAX_ENTRY_COUNT {
-        return Err(QuizxError::LimitExceeded(format!(
-            "Archive exceeds maximum entry count ({MAX_ENTRY_COUNT})"
+    if total_entries > limits.max_entry_count {
+        return Err(QuizxError::ResourceLimitExceeded(format!(
+            "Archive exceeds maximum entry count ({})",
+            limits.max_entry_count
         )));
     }
     if cd_size > MAX_CD_BYTES {
-        return Err(QuizxError::LimitExceeded(
+        return Err(QuizxError::ResourceLimitExceeded(
             "ZIP Central Directory exceeds maximum allowed size".into(),
         ));
     }
-    let cd_end = cd_offset
-        .checked_add(cd_size)
-        .ok_or_else(|| QuizxError::InvalidFormat("ZIP Central Directory offset overflow".into()))?;
+    let cd_end = cd_offset.checked_add(cd_size).ok_or_else(|| {
+        QuizxError::InvalidArchive("ZIP Central Directory offset overflow".into())
+    })?;
     if cd_end > eocd_abs_offset {
-        return Err(QuizxError::InvalidFormat(
+        return Err(QuizxError::InvalidArchive(
             "ZIP Central Directory extends past EOCD".into(),
         ));
     }
@@ -177,32 +199,82 @@ pub fn validate_zip_central_directory<R: Read + Seek>(
     let mut cd_buf = vec![0u8; cd_size as usize];
     reader.read_exact(&mut cd_buf)?;
 
-    let mut seen_names = HashSet::with_capacity(total_entries);
+    let mut seen_exact = HashSet::with_capacity(total_entries);
+    let mut seen_normalized = HashSet::with_capacity(total_entries);
     let mut cursor = 0usize;
     let mut parsed_entries = 0usize;
+    let mut declared_total_uncompressed = 0u64;
 
     while cursor < cd_buf.len() {
-        if cursor + 46 > cd_buf.len() || &cd_buf[cursor..cursor + 4] != b"PK\x01\x02" {
-            return Err(QuizxError::InvalidFormat(
+        let header_min_end = cursor
+            .checked_add(46)
+            .ok_or_else(|| QuizxError::InvalidArchive("CD cursor overflow".into()))?;
+        if header_min_end > cd_buf.len() || &cd_buf[cursor..cursor + 4] != b"PK\x01\x02" {
+            return Err(QuizxError::InvalidArchive(
                 "Malformed ZIP Central Directory entry".into(),
             ));
+        }
+
+        let method = u16::from_le_bytes([cd_buf[cursor + 10], cd_buf[cursor + 11]]);
+        if method != 0 && method != 8 {
+            return Err(QuizxError::InvalidArchive(format!(
+                "Unsupported ZIP compression method ({method})"
+            )));
+        }
+
+        let declared_comp = u32::from_le_bytes([
+            cd_buf[cursor + 20],
+            cd_buf[cursor + 21],
+            cd_buf[cursor + 22],
+            cd_buf[cursor + 23],
+        ]) as u64;
+        let declared_uncomp = u32::from_le_bytes([
+            cd_buf[cursor + 24],
+            cd_buf[cursor + 25],
+            cd_buf[cursor + 26],
+            cd_buf[cursor + 27],
+        ]) as u64;
+
+        check_compression_ratio(declared_comp, declared_uncomp, limits)?;
+        declared_total_uncompressed = declared_total_uncompressed
+            .checked_add(declared_uncomp)
+            .ok_or_else(|| {
+                QuizxError::ResourceLimitExceeded("Uncompressed size overflow".into())
+            })?;
+        if declared_total_uncompressed > limits.max_uncompressed_bytes {
+            return Err(QuizxError::ResourceLimitExceeded(format!(
+                "Declared uncompressed size exceeds {} bytes",
+                limits.max_uncompressed_bytes
+            )));
         }
 
         let name_len = u16::from_le_bytes([cd_buf[cursor + 28], cd_buf[cursor + 29]]) as usize;
         let extra_len = u16::from_le_bytes([cd_buf[cursor + 30], cd_buf[cursor + 31]]) as usize;
         let comment_len = u16::from_le_bytes([cd_buf[cursor + 32], cd_buf[cursor + 33]]) as usize;
 
-        let header_end = cursor + 46 + name_len + extra_len + comment_len;
+        let name_end = header_min_end
+            .checked_add(name_len)
+            .ok_or_else(|| QuizxError::InvalidArchive("CD name length overflow".into()))?;
+        let header_end = name_end
+            .checked_add(extra_len)
+            .and_then(|v| v.checked_add(comment_len))
+            .ok_or_else(|| QuizxError::InvalidArchive("CD header length overflow".into()))?;
+
         if header_end > cd_buf.len() {
-            return Err(QuizxError::InvalidFormat(
+            return Err(QuizxError::InvalidArchive(
                 "Truncated ZIP Central Directory entry".into(),
             ));
         }
 
-        let name = std::str::from_utf8(&cd_buf[cursor + 46..cursor + 46 + name_len])
-            .map_err(|_| QuizxError::InvalidFormat("Non-UTF-8 archive entry name".into()))?;
+        let name = std::str::from_utf8(&cd_buf[header_min_end..name_end])
+            .map_err(|_| QuizxError::CorruptedFile("Non-UTF-8 archive entry name".into()))?;
 
-        if !seen_names.insert(name.to_string()) {
+        if !seen_exact.insert(name.to_string()) {
+            return Err(QuizxError::DuplicateEntry(name.to_string()));
+        }
+
+        let normalized = normalize_archive_path(name);
+        if !normalized.is_empty() && !seen_normalized.insert(normalized) {
             return Err(QuizxError::DuplicateEntry(name.to_string()));
         }
 
@@ -211,7 +283,7 @@ pub fn validate_zip_central_directory<R: Read + Seek>(
     }
 
     if parsed_entries != total_entries {
-        return Err(QuizxError::InvalidFormat(
+        return Err(QuizxError::InvalidArchive(
             "ZIP Central Directory entry count mismatch".into(),
         ));
     }

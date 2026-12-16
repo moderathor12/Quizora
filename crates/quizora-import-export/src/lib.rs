@@ -21,6 +21,16 @@ pub enum ImportExportError {
     Io(#[from] std::io::Error),
 }
 
+impl ImportExportError {
+    pub fn user_message(&self) -> String {
+        match self {
+            Self::Quizx(e) => e.user_message(),
+            Self::Storage(_) => "Could not save or load the quiz from local storage.".to_string(),
+            Self::Io(_) => "Could not read or write the .quizx file on disk.".to_string(),
+        }
+    }
+}
+
 /// Exports a quiz and its linked media assets from SQLite to an atomic `.quizx` file.
 pub fn export_quiz_from_storage(
     conn: &Connection,
@@ -186,11 +196,18 @@ mod tests {
                     difficulty: Difficulty::Medium,
                     randomize_options: false,
                 },
-                options: vec![AnswerOption {
-                    id: a1,
-                    text: "Yes".into(),
-                    media_id: None,
-                }],
+                options: vec![
+                    AnswerOption {
+                        id: a1,
+                        text: "Yes".into(),
+                        media_id: None,
+                    },
+                    AnswerOption {
+                        id: Uuid::new_v4(),
+                        text: "No".into(),
+                        media_id: None,
+                    },
+                ],
                 correct_answer_id: a1,
             }));
         save_quiz(&mut conn, &quiz).unwrap();

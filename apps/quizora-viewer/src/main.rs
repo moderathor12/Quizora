@@ -112,7 +112,7 @@ fn load_package_into_info(window: &ViewerWindow, state: &mut ViewerState, path: 
             window.set_screen("info".into());
         }
         Err(e) => {
-            window.set_toast_message(format!("Failed to open .quizx: {e}").into());
+            window.set_toast_message(e.user_message().into());
             window.set_toast_is_error(true);
         }
     }
