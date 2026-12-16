@@ -2,11 +2,45 @@ import { Theme } from "../../../crates/quizora-design-system/ui/tokens.slint";
 import {
     QButton,
     QBadge,
+    QCard,
+    QDivider,
+    QTextField,
+    QTextArea,
+    QDropdown,
+    QProgressBar,
+    QEmptyState,
     QAboutDialog,
     QToolbar,
     QLogoMark,
-    QEmptyState,
+    QTimerPill,
+    QAnswerOptionButton,
+    QToast,
 } from "../../../crates/quizora-ui/ui/components.slint";
+
+export struct RecentFileItem {
+    title: string,
+    path: string,
+}
+
+export struct SessionHistoryItem {
+    quiz-title: string,
+    mode: string,
+    score: int,
+}
+
+export struct ViewerOptionItem {
+    index: int,
+    letter: string,
+    text: string,
+    selected: bool,
+    is-correct: bool,
+}
+
+export struct LeaderboardEntry {
+    rank: int,
+    name: string,
+    score: int,
+}
 
 export component ViewerWindow inherits Window {
     title: "Quizora Viewer";
@@ -21,6 +55,59 @@ export component ViewerWindow inherits Window {
     in property <string> copyright-text: "";
     in property <string> slint-attribution: "";
     in-out property <bool> show-about: false;
+    in-out property <bool> is-fullscreen: false;
+
+    // Screen: "home" | "info" | "play" | "results"
+    in-out property <string> screen: "home";
+    in-out property <string> toast-message: "";
+    in-out property <bool> toast-is-error: false;
+
+    // Home Screen
+    in property <[RecentFileItem]> recent-files: [];
+    in property <[SessionHistoryItem]> recent-sessions: [];
+
+    // Quiz Info Screen
+    in property <string> info-title: "";
+    in property <string> info-description: "";
+    in property <string> info-author: "";
+    in property <int> info-question-count: 0;
+    in property <string> info-duration: "";
+    in-out property <int> selected-mode-index: 0;
+    in-out property <string> participant-name: "Classroom";
+
+    // Presentation Stage
+    in property <string> play-progress-label: "Question 1 / 1";
+    in property <float> play-progress-ratio: 0.0;
+    in property <int> play-timer-secs: 30;
+    in property <bool> play-timer-urgent: false;
+    in property <int> play-score: 0;
+    in property <string> play-question-kind: "multiple_choice";
+    in property <string> play-question-text: "";
+    in property <[ViewerOptionItem]> play-options: [];
+    in-out property <string> play-text-answer: "";
+    in property <bool> play-revealed: false;
+    in property <bool> play-is-correct: false;
+    in property <string> play-feedback: "";
+    in property <string> play-explanation: "";
+
+    // Results & Leaderboard
+    in property <int> result-score: 0;
+    in property <int> result-correct: 0;
+    in property <int> result-incorrect: 0;
+    in property <string> result-accuracy: "0%";
+    in property <string> result-avg-time: "0.0s";
+    in property <[LeaderboardEntry]> leaderboard: [];
+
+    // Callbacks
+    callback open-file-dialog();
+    callback open-recent-file(string);
+    callback start-quiz();
+    callback select-option(int);
+    callback submit-multi-or-text();
+    callback next-question();
+    callback restart-quiz();
+    callback back-to-home();
+    callback toggle-fullscreen();
 
     VerticalLayout {
         QToolbar {
@@ -45,6 +132,17 @@ export component ViewerWindow inherits Window {
             HorizontalLayout {
                 spacing: Theme.space-2;
                 alignment: end;
+                if root.screen != "home" : QButton {
+                    y: (parent.height - self.height) / 2;
+                    label: "Home";
+                    ghost: true;
+                    clicked => { root.back-to-home(); }
+                }
+                QButton {
+                    y: (parent.height - self.height) / 2;
+                    label: root.is-fullscreen ? "Exit Fullscreen" : "Fullscreen";
+                    clicked => { root.toggle-fullscreen(); }
+                }
                 QButton {
                     y: (parent.height - self.height) / 2;
                     label: Theme.dark-mode ? "Light" : "Dark";
@@ -58,16 +156,453 @@ export component ViewerWindow inherits Window {
             }
         }
 
-        Rectangle {
+        // ── 1. HOME SCREEN ──
+        if root.screen == "home" : HorizontalLayout {
             vertical-stretch: 1;
-            background: Theme.bg;
+            padding: Theme.space-6;
+            spacing: Theme.space-6;
 
-            QEmptyState {
-                title: "Open a .quizx package to begin";
-                subtitle: "Classroom presentation engine — 100% offline, deterministic scoring.";
-                action-label: "Open .quizx File";
+            // Left: Open Package
+            Rectangle {
+                horizontal-stretch: 1;
+                QCard {
+                    width: 100%;
+                    height: 100%;
+                    VerticalLayout {
+                        padding: Theme.space-6;
+                        alignment: center;
+                        spacing: Theme.space-4;
+
+                        Text {
+                            text: "Classroom Quiz Presentation";
+                            color: Theme.text-primary;
+                            font-size: Theme.font-xl;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                        }
+                        Text {
+                            text: "Open a .quizx package to run offline with deterministic scoring, countdown timers, and projector-ready 16:9 presentation.";
+                            color: Theme.text-secondary;
+                            font-size: Theme.font-base;
+                            horizontal-alignment: center;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            alignment: center;
+                            QButton {
+                                label: "Open .quizx File";
+                                primary: true;
+                                clicked => { root.open-file-dialog(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Right: Recent Files & Recent Sessions
+            Rectangle {
+                width: 380px;
+                VerticalLayout {
+                    spacing: Theme.space-4;
+
+                    Text {
+                        text: "Recent .quizx Files";
+                        color: Theme.text-secondary;
+                        font-size: Theme.font-md;
+                        font-weight: 600;
+                    }
+                    if root.recent-files.length == 0 : Text {
+                        text: "No recent files opened yet.";
+                        color: Theme.text-muted;
+                        font-size: Theme.font-sm;
+                    }
+                    for rf in root.recent-files : QCard {
+                        height: 52px;
+                        interactive: true;
+                        clicked => { root.open-recent-file(rf.path); }
+                        HorizontalLayout {
+                            padding-left: Theme.space-3;
+                            padding-right: Theme.space-3;
+                            alignment: space-between;
+                            VerticalLayout {
+                                alignment: center;
+                                Text {
+                                    text: rf.title;
+                                    color: Theme.text-primary;
+                                    font-size: Theme.font-base;
+                                    font-weight: 600;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    text: rf.path;
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-xs;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+                    }
+
+                    QDivider { }
+
+                    Text {
+                        text: "Recent Sessions";
+                        color: Theme.text-secondary;
+                        font-size: Theme.font-md;
+                        font-weight: 600;
+                    }
+                    if root.recent-sessions.length == 0 : Text {
+                        text: "No completed sessions yet.";
+                        color: Theme.text-muted;
+                        font-size: Theme.font-sm;
+                    }
+                    for sess in root.recent-sessions : QCard {
+                        height: 46px;
+                        HorizontalLayout {
+                            padding-left: Theme.space-3;
+                            padding-right: Theme.space-3;
+                            alignment: space-between;
+                            Text {
+                                text: sess.quiz-title;
+                                color: Theme.text-primary;
+                                font-size: Theme.font-sm;
+                                vertical-alignment: center;
+                            }
+                            QBadge {
+                                y: (parent.height - self.height) / 2;
+                                label: sess.score + " pts";
+                                badge-color: Theme.secondary-accent;
+                            }
+                        }
+                    }
+                }
             }
         }
+
+        // ── 2. QUIZ INFO SCREEN ──
+        if root.screen == "info" : Rectangle {
+            vertical-stretch: 1;
+            QCard {
+                width: 620px;
+                height: 440px;
+                VerticalLayout {
+                    padding: Theme.space-6;
+                    spacing: Theme.space-4;
+
+                    Text {
+                        text: root.info-title;
+                        color: Theme.text-primary;
+                        font-size: Theme.font-xl;
+                        font-weight: 700;
+                    }
+                    if root.info-description != "" : Text {
+                        text: root.info-description;
+                        color: Theme.text-secondary;
+                        font-size: Theme.font-base;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        QBadge { label: root.info-question-count + " Questions"; }
+                        QBadge { label: "Est. " + root.info-duration; badge-color: Theme.secondary-accent; }
+                        if root.info-author != "" : QBadge { label: "By " + root.info-author; }
+                    }
+
+                    QDivider { }
+
+                    Text {
+                        text: "Participant / Team Name";
+                        color: Theme.text-secondary;
+                        font-size: Theme.font-sm;
+                        font-weight: 600;
+                    }
+                    QTextField {
+                        text <=> root.participant-name;
+                        placeholder: "Classroom";
+                    }
+
+                    Text {
+                        text: "Game Mode";
+                        color: Theme.text-secondary;
+                        font-size: Theme.font-sm;
+                        font-weight: 600;
+                    }
+                    QDropdown {
+                        options: ["Individual", "Team", "Self-Paced"];
+                        selected-index <=> root.selected-mode-index;
+                    }
+
+                    Rectangle { vertical-stretch: 1; }
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        QButton {
+                            label: "Back";
+                            clicked => { root.back-to-home(); }
+                        }
+                        QButton {
+                            label: "Start Presentation";
+                            primary: true;
+                            clicked => { root.start-quiz(); }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── 3. PRESENTATION ENGINE (16:9 STAGE) ──
+        if root.screen == "play" : VerticalLayout {
+            vertical-stretch: 1;
+            padding: Theme.space-6;
+            spacing: Theme.space-4;
+
+            // Header bar
+            HorizontalLayout {
+                alignment: space-between;
+                Text {
+                    text: root.play-progress-label + "   •   Score: " + root.play-score + " pts";
+                    color: Theme.text-secondary;
+                    font-size: Theme.font-md;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                }
+                QTimerPill {
+                    seconds-remaining: root.play-timer-secs;
+                    urgent: root.play-timer-urgent;
+                }
+            }
+
+            QProgressBar {
+                progress: root.play-progress-ratio;
+            }
+
+            // Question Stage Card
+            QCard {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    padding: Theme.space-6;
+                    spacing: Theme.space-5;
+
+                    Text {
+                        text: root.play-question-text;
+                        color: Theme.text-primary;
+                        font-size: 24px;
+                        font-weight: 700;
+                        wrap: word-wrap;
+                    }
+
+                    // Choice options (MC, TF, MS, Poll, ImageQuestion)
+                    if root.play-question-kind == "multiple_choice"
+                        || root.play-question-kind == "image_question"
+                        || root.play-question-kind == "true_false"
+                        || root.play-question-kind == "multiple_select"
+                        || root.play-question-kind == "poll" : VerticalLayout {
+                        spacing: Theme.space-3;
+                        for opt in root.play-options : QAnswerOptionButton {
+                            letter: opt.letter;
+                            text: opt.text;
+                            selected: opt.selected;
+                            revealed: root.play-revealed;
+                            is-correct: opt.is-correct;
+                            enabled: !root.play-revealed;
+                            clicked => { root.select-option(opt.index); }
+                        }
+                        if root.play-question-kind == "multiple_select" && !root.play-revealed : HorizontalLayout {
+                            alignment: end;
+                            QButton {
+                                label: "Submit Selection";
+                                primary: true;
+                                clicked => { root.submit-multi-or-text(); }
+                            }
+                        }
+                    }
+
+                    // Text-input questions (Short Answer, Fill in the Blank, Open-ended)
+                    if root.play-question-kind == "short_answer"
+                        || root.play-question-kind == "fill_in_the_blank"
+                        || root.play-question-kind == "open_ended" : VerticalLayout {
+                        spacing: Theme.space-3;
+                        QTextArea {
+                            height: 110px;
+                            text <=> root.play-text-answer;
+                            enabled: !root.play-revealed;
+                            placeholder: "Type your answer here...";
+                        }
+                        if !root.play-revealed : HorizontalLayout {
+                            alignment: end;
+                            QButton {
+                                label: "Submit Answer";
+                                primary: true;
+                                clicked => { root.submit-multi-or-text(); }
+                            }
+                        }
+                    }
+
+                    // Matching / Ordering classroom prompt
+                    if root.play-question-kind == "matching_pairs" || root.play-question-kind == "ordering" : VerticalLayout {
+                        spacing: Theme.space-3;
+                        for opt in root.play-options : QCard {
+                            height: 44px;
+                            HorizontalLayout {
+                                padding-left: Theme.space-4;
+                                padding-right: Theme.space-4;
+                                Text {
+                                    text: opt.letter + ".  " + opt.text;
+                                    color: Theme.text-primary;
+                                    font-size: Theme.font-md;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                        if !root.play-revealed : HorizontalLayout {
+                            alignment: end;
+                            QButton {
+                                label: "Reveal Answer";
+                                primary: true;
+                                clicked => { root.submit-multi-or-text(); }
+                            }
+                        }
+                    }
+
+                    Rectangle { vertical-stretch: 1; }
+
+                    // Reveal Feedback
+                    if root.play-revealed : QCard {
+                        VerticalLayout {
+                            padding: Theme.space-4;
+                            spacing: Theme.space-2;
+                            HorizontalLayout {
+                                alignment: space-between;
+                                Text {
+                                    text: root.play-feedback;
+                                    color: root.play-is-correct ? Theme.success : Theme.error;
+                                    font-size: Theme.font-md;
+                                    font-weight: 700;
+                                    vertical-alignment: center;
+                                }
+                                QButton {
+                                    label: "Next Question";
+                                    primary: true;
+                                    clicked => { root.next-question(); }
+                                }
+                            }
+                            if root.play-explanation != "" : Text {
+                                text: root.play-explanation;
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-base;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── 4. RESULTS & LEADERBOARD ──
+        if root.screen == "results" : VerticalLayout {
+            vertical-stretch: 1;
+            padding: Theme.space-6;
+            spacing: Theme.space-5;
+
+            Text {
+                text: "Quiz Results";
+                color: Theme.text-primary;
+                font-size: Theme.font-xl;
+                font-weight: 700;
+            }
+
+            HorizontalLayout {
+                spacing: Theme.space-4;
+                QCard {
+                    horizontal-stretch: 1;
+                    height: 96px;
+                    VerticalLayout {
+                        alignment: center;
+                        Text { text: "Final Score"; color: Theme.text-muted; font-size: Theme.font-xs; horizontal-alignment: center; }
+                        Text { text: root.result-score + " pts"; color: Theme.accent; font-size: Theme.font-xl; font-weight: 700; horizontal-alignment: center; }
+                    }
+                }
+                QCard {
+                    horizontal-stretch: 1;
+                    height: 96px;
+                    VerticalLayout {
+                        alignment: center;
+                        Text { text: "Accuracy"; color: Theme.text-muted; font-size: Theme.font-xs; horizontal-alignment: center; }
+                        Text { text: root.result-accuracy; color: Theme.success; font-size: Theme.font-xl; font-weight: 700; horizontal-alignment: center; }
+                    }
+                }
+                QCard {
+                    horizontal-stretch: 1;
+                    height: 96px;
+                    VerticalLayout {
+                        alignment: center;
+                        Text { text: "Correct / Incorrect"; color: Theme.text-muted; font-size: Theme.font-xs; horizontal-alignment: center; }
+                        Text { text: root.result-correct + " / " + root.result-incorrect; color: Theme.text-primary; font-size: Theme.font-xl; font-weight: 700; horizontal-alignment: center; }
+                    }
+                }
+                QCard {
+                    horizontal-stretch: 1;
+                    height: 96px;
+                    VerticalLayout {
+                        alignment: center;
+                        Text { text: "Avg Response"; color: Theme.text-muted; font-size: Theme.font-xs; horizontal-alignment: center; }
+                        Text { text: root.result-avg-time; color: Theme.secondary-accent; font-size: Theme.font-xl; font-weight: 700; horizontal-alignment: center; }
+                    }
+                }
+            }
+
+            Text {
+                text: "Leaderboard";
+                color: Theme.text-secondary;
+                font-size: Theme.font-md;
+                font-weight: 600;
+            }
+
+            for row in root.leaderboard : QCard {
+                height: 48px;
+                HorizontalLayout {
+                    padding-left: Theme.space-4;
+                    padding-right: Theme.space-4;
+                    alignment: space-between;
+                    Text {
+                        text: "#" + row.rank + "   " + row.name;
+                        color: Theme.text-primary;
+                        font-size: Theme.font-base;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                    QBadge {
+                        y: (parent.height - self.height) / 2;
+                        label: row.score + " pts";
+                    }
+                }
+            }
+
+            Rectangle { vertical-stretch: 1; }
+
+            HorizontalLayout {
+                alignment: end;
+                spacing: Theme.space-3;
+                QButton {
+                    label: "Open Another .quizx";
+                    clicked => { root.open-file-dialog(); }
+                }
+                QButton {
+                    label: "Restart Quiz";
+                    primary: true;
+                    clicked => { root.restart-quiz(); }
+                }
+            }
+        }
+    }
+
+    if root.toast-message != "" : QToast {
+        x: parent.width - self.width - Theme.space-6;
+        y: parent.height - self.height - Theme.space-6;
+        width: 360px;
+        message: root.toast-message;
+        is-error: root.toast-is-error;
+        dismiss => { root.toast-message = ""; }
     }
 
     if root.show-about : QAboutDialog {

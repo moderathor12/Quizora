@@ -1,7 +1,7 @@
 # Quizora 2.0 — Development Status
 
 **Last Updated:** 2026-12-15  
-**Current Phase:** Phase 6 — Quizora Viewer (Phase 0–5 Complete)
+**Current Phase:** Phase 7 — Import/Export & Security Hardening (Phase 0–6 Complete)
 
 ## Completed Tasks
 - [x] **Phase 0:** Audited existing Quizora 1.x repository, Git history (`efb270c`), `.quizx` v1.0 spec, Rust `quizx.rs` & `db.rs`, TypeScript `quiz-schema` & `game-core`, and local Windows environment.
@@ -12,9 +12,10 @@
 - [x] **Phase 3:** Implemented full quiz engine (`quizora-quiz-engine`: all 9+1 question types, time-bonus scoring, explicit state machine, timer, deterministic leaderboard) and `.quizx` package reader/atomic writer with EOCD/CD duplicate detection, path/extension/bomb security, and SHA-256 verification (`quizora-quizx`).
 - [x] **Phase 4:** Implemented normalized SQLite schema (`quizora-storage`), versioned migrations (`PRAGMA user_version`), transactional Studio & Viewer CRUD, online backup/restore with integrity check, and `docs/v2/DATABASE_SCHEMA.md`.
 - [x] **Phase 5:** Implemented Quizora Studio (`quizora-import-export`, `quizora-core`, `quizora-studio` Slint UI): Dashboard, Quiz Library (search, favorite, archive, delete), Multi-panel Quiz Editor (all 9 question types + answer/option/pair/ordering/rubric editors, undo/redo, reorder, duplicate, delete, media attach/clear), Inspector, Quiz Settings modal, Quiz Preview (`PresentationController`), Templates (`Save as Template` & `Use Template`), Media Library, and `.quizx` export/import with nested ID uniqueness and file-backed SQLite persistence verified across restarts.
+- [x] **Phase 6:** Implemented Quizora Viewer (`quizora-viewer` Slint UI + `PresentationController` + SQLite): Home screen (`.quizx` open dialog, recent files, SQLite session history, CLI file-open), Quiz Info screen, 16:9 & Fullscreen Presentation Engine with live 250ms countdown timer, all question types, answer evaluation, scoring, Results & deterministic Leaderboard, Restart, and SQLite session persistence (`studio_quizx_opens_and_plays_offline_in_viewer` test passing).
 
 ## In Progress
-- [ ] **Phase 6 — Quizora Viewer:** Implementing independent offline `.quizx` classroom player (`quizora-viewer`): Home screen with recent files & open dialog, Quiz Info screen, 16:9 & Fullscreen Presentation Engine with live countdown timer, all question types, answer evaluation, scoring, Results summary, Leaderboard, and SQLite session persistence.
+- [ ] **Phase 7 — Import/Export & Security:** Comprehensive `.quizx` v1.0 compatibility suite, hostile/malformed archive tests (ZIP bomb, duplicate Central Directory entries, path traversal, oversized JSON), and recovery tests.
 
 ## Remaining Phases
 - [ ] Phase 3 — Core Engine

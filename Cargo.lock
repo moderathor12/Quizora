@@ -3660,17 +3660,23 @@ name = "quizora-viewer"
 version = "2.0.0"
 dependencies = [
  "anyhow",
+ "chrono",
  "quizora-common",
  "quizora-design-system",
  "quizora-presentation",
+ "quizora-quiz-engine",
  "quizora-quizx",
  "quizora-schema",
  "quizora-settings",
  "quizora-storage",
  "quizora-ui",
+ "rfd",
+ "rusqlite",
  "slint",
  "slint-build",
+ "tempfile",
  "tracing",
+ "uuid",
 ]
 
 [[package]]
