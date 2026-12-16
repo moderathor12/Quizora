@@ -1,4 +1,4 @@
-﻿# Quizora 2.0 — Windows Quality Gate Verification Script
+# Quizora 2.0 — Windows Quality Gate Verification Script
 $ErrorActionPreference = "Stop"
 
 $cargoBin = Join-Path $env:USERPROFILE ".cargo\bin"

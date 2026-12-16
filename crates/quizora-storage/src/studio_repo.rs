@@ -639,3 +639,71 @@ pub fn list_templates(conn: &Connection) -> Result<Vec<QuizTemplateRecord>, Stor
         .collect::<Result<Vec<_>, _>>()?;
     Ok(rows)
 }
+
+pub fn load_template(
+    conn: &Connection,
+    template_id: Uuid,
+) -> Result<QuizTemplateRecord, StorageError> {
+    let row = conn
+        .query_row(
+            "SELECT id, title, category, description, quiz_json, created_at FROM templates WHERE id = ?1",
+            [template_id.to_string()],
+            |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, Option<String>>(3)?,
+                    r.get::<_, String>(4)?,
+                    r.get::<_, String>(5)?,
+                ))
+            },
+        )
+        .optional()?
+        .ok_or_else(|| StorageError::NotFound(format!("Template {template_id}")))?;
+
+    let quiz: Quiz = serde_json::from_str(&row.4)?;
+    Ok(QuizTemplateRecord {
+        id: Uuid::parse_str(&row.0).unwrap_or(template_id),
+        title: row.1,
+        category: row.2,
+        description: row.3,
+        quiz,
+        created_at: DateTime::parse_from_rfc3339(&row.5)
+            .map(|dt| dt.with_timezone(&Utc))
+            .unwrap_or_else(|_| Utc::now()),
+    })
+}
+
+pub fn list_all_media_assets(conn: &Connection) -> Result<Vec<MediaAsset>, StorageError> {
+    let mut stmt = conn.prepare(
+        "SELECT id, media_type, archive_path, mime_type, size_bytes, original_filename, sha256 FROM media_assets ORDER BY created_at DESC",
+    )?;
+    let rows = stmt
+        .query_map([], |r| {
+            let id_s: String = r.get(0)?;
+            let mt_s: String = r.get(1)?;
+            Ok(MediaAsset {
+                id: Uuid::parse_str(&id_s).unwrap_or_else(|_| Uuid::new_v4()),
+                media_type: str_to_media_type(&mt_s),
+                path: r.get(2)?,
+                mime_type: r.get(3)?,
+                size_bytes: r.get::<_, i64>(4)? as u64,
+                original_filename: r.get(5)?,
+                sha256: r.get(6)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(rows)
+}
+
+pub fn delete_media_asset(conn: &Connection, asset_id: Uuid) -> Result<(), StorageError> {
+    let affected = conn.execute(
+        "DELETE FROM media_assets WHERE id = ?1",
+        [asset_id.to_string()],
+    )?;
+    if affected == 0 {
+        return Err(StorageError::NotFound(format!("MediaAsset {asset_id}")));
+    }
+    Ok(())
+}

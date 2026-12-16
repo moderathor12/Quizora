@@ -1,7 +1,7 @@
 # Quizora 2.0 — Development Status
 
 **Last Updated:** 2026-12-15  
-**Current Phase:** Phase 5 — Quizora Studio (Phase 0, 1, 2, 3, 4 Complete)
+**Current Phase:** Phase 6 — Quizora Viewer (Phase 0–5 Complete)
 
 ## Completed Tasks
 - [x] **Phase 0:** Audited existing Quizora 1.x repository, Git history (`efb270c`), `.quizx` v1.0 spec, Rust `quizx.rs` & `db.rs`, TypeScript `quiz-schema` & `game-core`, and local Windows environment.
@@ -11,9 +11,10 @@
 - [x] **Phase 2:** Built Antigravity-inspired Dark & Light themes (`quizora-design-system`) and modular shared Slint component library (`inputs.slint`, `surfaces.slint`, `navigation.slint`, `overlays.slint`, `quiz_components.slint`) + `docs/v2/DESIGN_SYSTEM.md`.
 - [x] **Phase 3:** Implemented full quiz engine (`quizora-quiz-engine`: all 9+1 question types, time-bonus scoring, explicit state machine, timer, deterministic leaderboard) and `.quizx` package reader/atomic writer with EOCD/CD duplicate detection, path/extension/bomb security, and SHA-256 verification (`quizora-quizx`).
 - [x] **Phase 4:** Implemented normalized SQLite schema (`quizora-storage`), versioned migrations (`PRAGMA user_version`), transactional Studio & Viewer CRUD, online backup/restore with integrity check, and `docs/v2/DATABASE_SCHEMA.md`.
+- [x] **Phase 5:** Implemented Quizora Studio (`quizora-import-export`, `quizora-core`, `quizora-studio` Slint UI): Dashboard, Quiz Library (search, favorite, archive, delete), Multi-panel Quiz Editor (all 9 question types + answer/option/pair/ordering/rubric editors, undo/redo, reorder, duplicate, delete, media attach/clear), Inspector, Quiz Settings modal, Quiz Preview (`PresentationController`), Templates (`Save as Template` & `Use Template`), Media Library, and `.quizx` export/import with nested ID uniqueness and file-backed SQLite persistence verified across restarts.
 
 ## In Progress
-- [ ] **Phase 5 — Quizora Studio:** Wiring `quizora-core`, `quizora-import-export`, and `quizora-studio` Slint UI to real SQLite persistence, undo/redo, autosave, multi-panel quiz editor (all 9 question types), media library, templates, quiz library, preview, and `.quizx` export/import.
+- [ ] **Phase 6 — Quizora Viewer:** Implementing independent offline `.quizx` classroom player (`quizora-viewer`): Home screen with recent files & open dialog, Quiz Info screen, 16:9 & Fullscreen Presentation Engine with live countdown timer, all question types, answer evaluation, scoring, Results summary, Leaderboard, and SQLite session persistence.
 
 ## Remaining Phases
 - [ ] Phase 3 — Core Engine

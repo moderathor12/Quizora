@@ -11,4 +11,9 @@ quizora-media = { path = "../quizora-media" }
 quizora-quizx = { path = "../quizora-quizx" }
 quizora-schema = { path = "../quizora-schema" }
 quizora-storage = { path = "../quizora-storage" }
+rusqlite.workspace = true
 thiserror.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

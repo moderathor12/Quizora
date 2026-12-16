@@ -14,9 +14,16 @@ anyhow.workspace = true
 quizora-common = { path = "../../crates/quizora-common" }
 quizora-core = { path = "../../crates/quizora-core" }
 quizora-design-system = { path = "../../crates/quizora-design-system" }
+quizora-presentation = { path = "../../crates/quizora-presentation" }
+quizora-quiz-engine = { path = "../../crates/quizora-quiz-engine" }
+quizora-schema = { path = "../../crates/quizora-schema" }
+quizora-settings = { path = "../../crates/quizora-settings" }
+quizora-storage = { path = "../../crates/quizora-storage" }
 quizora-ui = { path = "../../crates/quizora-ui" }
+rfd.workspace = true
 slint.workspace = true
 tracing.workspace = true
+uuid.workspace = true
 
 [build-dependencies]
 slint-build.workspace = true

@@ -1,30 +1,203 @@
 import { Theme } from "../../../crates/quizora-design-system/ui/tokens.slint";
 import {
     QButton,
+    QIconButton,
     QBadge,
+    QCard,
+    QDivider,
+    QTextField,
+    QTextArea,
+    QSearchInput,
+    QToggle,
+    QDropdown,
+    QInspectorSection,
+    QListRow,
+    QEmptyState,
     QAboutDialog,
     QToolbar,
     QNavItem,
     QLogoMark,
     QCommandPalette,
+    QToast,
+    QAnswerOptionButton,
+    QTimerPill,
     CommandItem,
 } from "../../../crates/quizora-ui/ui/components.slint";
 
+export struct QuizLibraryItem {
+    id: string,
+    title: string,
+    category: string,
+    question-count: int,
+    is-favorite: bool,
+    is-archived: bool,
+    status: string,
+}
+
+export struct QuestionListItem {
+    id: string,
+    index: int,
+    kind-label: string,
+    text: string,
+}
+
+export struct OptionEditorItem {
+    index: int,
+    text: string,
+    is-correct: bool,
+}
+
+export struct PairEditorItem {
+    index: int,
+    left: string,
+    right: string,
+}
+
+export struct TemplateListItem {
+    id: string,
+    title: string,
+    category: string,
+    question-count: int,
+}
+
+export struct MediaAssetItem {
+    id: string,
+    filename: string,
+    media-type: string,
+    size-label: string,
+}
+
+export struct PreviewOptionItem {
+    id: string,
+    letter: string,
+    text: string,
+    selected: bool,
+    is-correct: bool,
+}
+
 export component StudioWindow inherits Window {
     title: "Quizora Studio";
-    preferred-width: 1280px;
-    preferred-height: 800px;
-    min-width: 960px;
-    min-height: 640px;
+    preferred-width: 1360px;
+    preferred-height: 840px;
+    min-width: 1024px;
+    min-height: 680px;
     background: Theme.bg;
 
     in property <string> app-name: "Quizora Studio";
     in property <string> app-version: "2.0.0";
     in property <string> copyright-text: "";
     in property <string> slint-attribution: "";
+
+    in-out property <string> active-nav: "dashboard";
     in-out property <bool> show-about: false;
     in-out property <bool> show-command-palette: false;
-    in-out property <string> active-nav: "dashboard";
+    in-out property <bool> show-settings-modal: false;
+    in-out property <bool> show-preview-modal: false;
+
+    // Toast
+    in-out property <string> toast-message: "";
+    in-out property <bool> toast-is-error: false;
+
+    // Dashboard & Library State
+    in property <[QuizLibraryItem]> library-quizzes: [];
+    in property <[TemplateListItem]> templates: [];
+    in property <[MediaAssetItem]> media-assets: [];
+    in-out property <string> library-search: "";
+    in-out property <bool> library-show-archived: false;
+    in-out property <string> new-quiz-title: "";
+
+    // Active Quiz Editor State
+    in-out property <bool> has-active-quiz: false;
+    in-out property <string> active-quiz-title: "";
+    in-out property <string> active-quiz-description: "";
+    in-out property <string> active-quiz-category: "";
+    in-out property <bool> setting-time-bonus: true;
+    in-out property <bool> setting-shuffle-q: false;
+    in-out property <bool> setting-shuffle-a: true;
+    in-out property <bool> setting-show-correct: true;
+    in-out property <bool> setting-show-explanation: true;
+
+    in-out property <bool> is-dirty: false;
+    in-out property <bool> can-undo: false;
+    in-out property <bool> can-redo: false;
+    in property <[QuestionListItem]> editor-questions: [];
+    in-out property <int> selected-question-index: 0;
+
+    // Selected Question Content & Inspector
+    in-out property <string> q-kind-key: "multiple_choice";
+    in-out property <string> q-kind-label: "Multiple Choice";
+    in-out property <string> q-text: "";
+    in-out property <string> q-points: "1000";
+    in-out property <string> q-time-limit: "30";
+    in-out property <int> q-difficulty-index: 1;
+    in-out property <string> q-explanation: "";
+    in-out property <bool> q-randomize: false;
+    in-out property <string> q-attached-media: "";
+    in-out property <int> add-question-type-index: 0;
+
+    // Question-Type Specific Editor Models
+    in property <[OptionEditorItem]> q-options: [];
+    in-out property <bool> q-tf-is-true: true;
+    in-out property <string> q-accepted-answers: "";
+    in-out property <bool> q-case-sensitive: false;
+    in property <[PairEditorItem]> q-pairs: [];
+    in property <[OptionEditorItem]> q-ordering-items: [];
+    in-out property <string> q-open-rubric: "";
+
+    // Preview State
+    in property <string> preview-q-text: "";
+    in property <string> preview-q-progress: "Question 1 / 1";
+    in property <int> preview-timer-secs: 30;
+    in property <[PreviewOptionItem]> preview-options: [];
+    in property <bool> preview-revealed: false;
+    in property <string> preview-feedback: "";
+    in property <int> preview-score: 0;
+    in property <bool> preview-finished: false;
+
+    // Callbacks to Rust StudioService
+    callback create-quiz(string);
+    callback open-quiz(string);
+    callback delete-quiz(string);
+    callback toggle-favorite(string, bool);
+    callback toggle-archive(string, bool);
+    callback import-quizx();
+    callback export-quizx();
+    callback save-quiz();
+    callback undo();
+    callback redo();
+    callback select-question(int);
+    callback add-question(int);
+    callback duplicate-question(int);
+    callback delete-question(int);
+    callback move-question-up(int);
+    callback move-question-down(int);
+    callback apply-question-edits();
+    callback save-quiz-settings();
+    callback save-as-template();
+    callback create-from-template(string);
+    callback import-media();
+    callback delete-media(string);
+    callback attach-media-to-question();
+    callback clear-question-media();
+    callback search-library(string, bool);
+
+    // Type-specific option callbacks
+    callback add-option();
+    callback remove-option(int);
+    callback update-option-text(int, string);
+    callback toggle-option-correct(int);
+    callback set-tf-answer(bool);
+    callback apply-accepted-answers(string, bool);
+    callback add-pair();
+    callback update-pair(int, string, string);
+    callback add-ordering-item();
+    callback update-ordering-item(int, string);
+    callback apply-rubric(string);
+
+    // Preview callbacks
+    callback start-preview();
+    callback preview-select-option(int);
+    callback preview-next();
 
     VerticalLayout {
         QToolbar {
@@ -43,11 +216,52 @@ export component StudioWindow inherits Window {
                     y: (parent.height - self.height) / 2;
                     label: "v" + root.app-version;
                 }
+                if root.has-active-quiz : QBadge {
+                    y: (parent.height - self.height) / 2;
+                    label: root.is-dirty ? "Unsaved" : "Saved";
+                    badge-color: root.is-dirty ? Theme.warning : Theme.success;
+                }
             }
 
             HorizontalLayout {
                 spacing: Theme.space-2;
                 alignment: end;
+                if root.has-active-quiz && root.active-nav == "editor" : HorizontalLayout {
+                    spacing: Theme.space-2;
+                    QIconButton {
+                        y: (parent.height - self.height) / 2;
+                        icon-text: "↶";
+                        enabled: root.can-undo;
+                        clicked => { root.undo(); }
+                    }
+                    QIconButton {
+                        y: (parent.height - self.height) / 2;
+                        icon-text: "↷";
+                        enabled: root.can-redo;
+                        clicked => { root.redo(); }
+                    }
+                    QButton {
+                        y: (parent.height - self.height) / 2;
+                        label: "Preview";
+                        clicked => { root.start-preview(); }
+                    }
+                    QButton {
+                        y: (parent.height - self.height) / 2;
+                        label: "Settings";
+                        clicked => { root.show-settings-modal = true; }
+                    }
+                    QButton {
+                        y: (parent.height - self.height) / 2;
+                        label: "Save";
+                        primary: true;
+                        clicked => { root.save-quiz(); }
+                    }
+                    QButton {
+                        y: (parent.height - self.height) / 2;
+                        label: "Export .quizx";
+                        clicked => { root.export-quizx(); }
+                    }
+                }
                 QButton {
                     y: (parent.height - self.height) / 2;
                     label: "Commands";
@@ -70,9 +284,9 @@ export component StudioWindow inherits Window {
         HorizontalLayout {
             vertical-stretch: 1;
 
-            // Compact Sidebar
+            // Left Navigation Sidebar
             Rectangle {
-                width: 220px;
+                width: 210px;
                 background: Theme.surface;
                 border-width: 1px;
                 border-color: Theme.border;
@@ -117,44 +331,888 @@ export component StudioWindow inherits Window {
                         active: root.active-nav == "media";
                         clicked => { root.active-nav = "media"; }
                     }
+
+                    Rectangle { vertical-stretch: 1; }
+                    QDivider { }
+                    Rectangle { height: Theme.space-2; }
+                    QButton {
+                        label: "Import .quizx";
+                        clicked => { root.import-quizx(); }
+                    }
                 }
             }
 
-            // Center Content
+            // Main Workspace Views
             Rectangle {
                 horizontal-stretch: 1;
                 background: Theme.bg;
 
-                VerticalLayout {
-                    alignment: center;
-                    spacing: Theme.space-3;
+                // ── DASHBOARD ──
+                if root.active-nav == "dashboard" : VerticalLayout {
+                    padding: Theme.space-6;
+                    spacing: Theme.space-5;
+                    alignment: start;
+
                     Text {
-                        text: "Quizora Studio 2.0";
+                        text: "Welcome to Quizora Studio";
                         color: Theme.text-primary;
                         font-size: Theme.font-xl;
                         font-weight: 700;
-                        horizontal-alignment: center;
                     }
+
+                    QCard {
+                        height: 110px;
+                        VerticalLayout {
+                            padding: Theme.space-4;
+                            spacing: Theme.space-3;
+                            Text {
+                                text: "Create a New Quiz";
+                                color: Theme.text-primary;
+                                font-size: Theme.font-md;
+                                font-weight: 600;
+                            }
+                            HorizontalLayout {
+                                spacing: Theme.space-3;
+                                QTextField {
+                                    horizontal-stretch: 1;
+                                    text <=> root.new-quiz-title;
+                                    placeholder: "Enter quiz title (e.g., World Geography)...";
+                                    accepted(val) => {
+                                        root.create-quiz(val);
+                                        root.new-quiz-title = "";
+                                    }
+                                }
+                                QButton {
+                                    label: "Create Quiz";
+                                    primary: true;
+                                    clicked => {
+                                        root.create-quiz(root.new-quiz-title);
+                                        root.new-quiz-title = "";
+                                    }
+                                }
+                                QButton {
+                                    label: "Import .quizx";
+                                    clicked => { root.import-quizx(); }
+                                }
+                            }
+                        }
+                    }
+
                     Text {
-                        text: "Section: " + root.active-nav;
+                        text: "Recent Quizzes (" + root.library-quizzes.length + ")";
                         color: Theme.text-secondary;
-                        font-size: Theme.font-base;
-                        horizontal-alignment: center;
+                        font-size: Theme.font-md;
+                        font-weight: 600;
+                    }
+
+                    if root.library-quizzes.length == 0 : QEmptyState {
+                        title: "No quizzes yet";
+                        subtitle: "Create your first quiz above or import an existing .quizx package.";
+                    }
+
+                    for item in root.library-quizzes : QCard {
+                        height: 60px;
+                        interactive: true;
+                        clicked => { root.open-quiz(item.id); }
+
+                        HorizontalLayout {
+                            padding-left: Theme.space-4;
+                            padding-right: Theme.space-4;
+                            alignment: space-between;
+
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 2px;
+                                Text {
+                                    text: item.title;
+                                    color: Theme.text-primary;
+                                    font-size: Theme.font-base;
+                                    font-weight: 600;
+                                }
+                                Text {
+                                    text: item.question-count + " questions • " + item.status;
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-xs;
+                                }
+                            }
+
+                            QButton {
+                                y: (parent.height - self.height) / 2;
+                                label: "Open";
+                                primary: true;
+                                clicked => { root.open-quiz(item.id); }
+                            }
+                        }
+                    }
+                }
+
+                // ── QUIZ LIBRARY ──
+                if root.active-nav == "library" : VerticalLayout {
+                    padding: Theme.space-6;
+                    spacing: Theme.space-4;
+                    alignment: start;
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text {
+                            text: "Quiz Library";
+                            color: Theme.text-primary;
+                            font-size: Theme.font-xl;
+                            font-weight: 700;
+                        }
+                        HorizontalLayout {
+                            spacing: Theme.space-3;
+                            QToggle {
+                                y: (parent.height - self.height) / 2;
+                                checked <=> root.library-show-archived;
+                                label: "Show Archived";
+                                toggled(v) => { root.search-library(root.library-search, v); }
+                            }
+                            QSearchInput {
+                                width: 260px;
+                                query <=> root.library-search;
+                                placeholder: "Filter quizzes...";
+                                changed(q) => { root.search-library(q, root.library-show-archived); }
+                            }
+                        }
+                    }
+
+                    if root.library-quizzes.length == 0 : QEmptyState {
+                        title: "No Matching Quizzes";
+                        subtitle: "Adjust your search filter or create a new quiz.";
+                    }
+
+                    for item in root.library-quizzes : QCard {
+                        height: 58px;
+                        HorizontalLayout {
+                            padding-left: Theme.space-4;
+                            padding-right: Theme.space-4;
+                            alignment: space-between;
+
+                            VerticalLayout {
+                                alignment: center;
+                                Text {
+                                    text: item.title;
+                                    color: Theme.text-primary;
+                                    font-size: Theme.font-base;
+                                    font-weight: 600;
+                                }
+                                Text {
+                                    text: item.question-count + " questions • " + item.status;
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-xs;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: Theme.space-2;
+                                QButton {
+                                    y: (parent.height - self.height) / 2;
+                                    label: item.is-favorite ? "★" : "☆";
+                                    clicked => { root.toggle-favorite(item.id, !item.is-favorite); }
+                                }
+                                QButton {
+                                    y: (parent.height - self.height) / 2;
+                                    label: item.is-archived ? "Unarchive" : "Archive";
+                                    clicked => { root.toggle-archive(item.id, !item.is-archived); }
+                                }
+                                QButton {
+                                    y: (parent.height - self.height) / 2;
+                                    label: "Edit";
+                                    primary: true;
+                                    clicked => { root.open-quiz(item.id); }
+                                }
+                                QButton {
+                                    y: (parent.height - self.height) / 2;
+                                    label: "Delete";
+                                    danger: true;
+                                    clicked => { root.delete-quiz(item.id); }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── MULTI-PANEL QUIZ EDITOR ──
+                if root.active-nav == "editor" : Rectangle {
+                    if !root.has-active-quiz : QEmptyState {
+                        title: "No Quiz Selected";
+                        subtitle: "Create a new quiz or open one from your Quiz Library to start editing.";
+                        action-label: "Go to Dashboard";
+                        action-clicked => { root.active-nav = "dashboard"; }
+                    }
+
+                    if root.has-active-quiz : HorizontalLayout {
+                        // LEFT PANEL: Question Explorer
+                        Rectangle {
+                            width: 250px;
+                            background: Theme.surface;
+                            border-width: 1px;
+                            border-color: Theme.border;
+
+                            VerticalLayout {
+                                padding: Theme.space-3;
+                                spacing: Theme.space-2;
+
+                                Text {
+                                    text: "QUESTIONS (" + root.editor-questions.length + ")";
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-xs;
+                                    font-weight: 700;
+                                }
+
+                                QDropdown {
+                                    options: [
+                                        "Multiple Choice",
+                                        "True / False",
+                                        "Multiple Select",
+                                        "Short Answer",
+                                        "Fill in the Blank",
+                                        "Matching Pairs",
+                                        "Ordering",
+                                        "Poll",
+                                        "Open-ended",
+                                    ];
+                                    selected-index <=> root.add-question-type-index;
+                                }
+
+                                QButton {
+                                    label: "+ Add Question";
+                                    primary: true;
+                                    clicked => { root.add-question(root.add-question-type-index); }
+                                }
+
+                                QDivider { }
+
+                                for q in root.editor-questions : QListRow {
+                                    selected: q.index == root.selected-question-index;
+                                    clicked => { root.select-question(q.index); }
+
+                                    HorizontalLayout {
+                                        padding-left: Theme.space-2;
+                                        padding-right: Theme.space-2;
+                                        spacing: Theme.space-2;
+                                        Text {
+                                            text: (q.index + 1) + ".";
+                                            color: Theme.accent;
+                                            font-size: Theme.font-sm;
+                                            font-weight: 700;
+                                            vertical-alignment: center;
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Text {
+                                                text: q.text;
+                                                color: Theme.text-primary;
+                                                font-size: Theme.font-sm;
+                                                overflow: elide;
+                                            }
+                                            Text {
+                                                text: q.kind-label;
+                                                color: Theme.text-muted;
+                                                font-size: Theme.font-xs;
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Rectangle { vertical-stretch: 1; }
+
+                                HorizontalLayout {
+                                    spacing: Theme.space-1;
+                                    QButton {
+                                        horizontal-stretch: 1;
+                                        label: "↑";
+                                        clicked => { root.move-question-up(root.selected-question-index); }
+                                    }
+                                    QButton {
+                                        horizontal-stretch: 1;
+                                        label: "↓";
+                                        clicked => { root.move-question-down(root.selected-question-index); }
+                                    }
+                                    QButton {
+                                        horizontal-stretch: 1;
+                                        label: "Dup";
+                                        clicked => { root.duplicate-question(root.selected-question-index); }
+                                    }
+                                    QButton {
+                                        horizontal-stretch: 1;
+                                        label: "Del";
+                                        danger: true;
+                                        clicked => { root.delete-question(root.selected-question-index); }
+                                    }
+                                }
+                            }
+                        }
+
+                        // CENTER PANEL: Question Content & Answers Editor
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            background: Theme.bg;
+
+                            VerticalLayout {
+                                padding: Theme.space-5;
+                                spacing: Theme.space-4;
+                                alignment: start;
+
+                                HorizontalLayout {
+                                    spacing: Theme.space-3;
+                                    QTextField {
+                                        horizontal-stretch: 1;
+                                        text <=> root.active-quiz-title;
+                                        placeholder: "Quiz title...";
+                                        accepted(_) => { root.save-quiz-settings(); }
+                                    }
+                                    QBadge {
+                                        y: (parent.height - self.height) / 2;
+                                        label: root.q-kind-label;
+                                    }
+                                    QButton {
+                                        y: (parent.height - self.height) / 2;
+                                        label: "Save as Template";
+                                        clicked => { root.save-as-template(); }
+                                    }
+                                }
+
+                                QCard {
+                                    VerticalLayout {
+                                        padding: Theme.space-4;
+                                        spacing: Theme.space-3;
+
+                                        HorizontalLayout {
+                                            alignment: space-between;
+                                            Text {
+                                                text: "Question Prompt";
+                                                color: Theme.text-secondary;
+                                                font-size: Theme.font-sm;
+                                                font-weight: 600;
+                                            }
+                                            HorizontalLayout {
+                                                spacing: Theme.space-2;
+                                                if root.q-attached-media != "" : QBadge {
+                                                    label: "Media: " + root.q-attached-media;
+                                                    badge-color: Theme.secondary-accent;
+                                                }
+                                                QButton {
+                                                    label: "Attach Media";
+                                                    clicked => { root.attach-media-to-question(); }
+                                                }
+                                                if root.q-attached-media != "" : QButton {
+                                                    label: "Clear";
+                                                    clicked => { root.clear-question-media(); }
+                                                }
+                                            }
+                                        }
+                                        QTextArea {
+                                            height: 92px;
+                                            text <=> root.q-text;
+                                            placeholder: "Enter question text...";
+                                        }
+                                    }
+                                }
+
+                                // ── TYPE-SPECIFIC ANSWER EDITOR ──
+                                QCard {
+                                    VerticalLayout {
+                                        padding: Theme.space-4;
+                                        spacing: Theme.space-3;
+
+                                        // Choice-based (MC, MS, Poll, ImageQuestion)
+                                        if root.q-kind-key == "multiple_choice" || root.q-kind-key == "image_question" || root.q-kind-key == "multiple_select" || root.q-kind-key == "poll" : VerticalLayout {
+                                            spacing: Theme.space-2;
+                                            HorizontalLayout {
+                                                alignment: space-between;
+                                                Text {
+                                                    text: root.q-kind-key == "poll" ? "Poll Options" : "Answer Options";
+                                                    color: Theme.text-secondary;
+                                                    font-size: Theme.font-sm;
+                                                    font-weight: 600;
+                                                }
+                                                QButton {
+                                                    label: "+ Add Option";
+                                                    clicked => { root.add-option(); }
+                                                }
+                                            }
+                                            for opt in root.q-options : HorizontalLayout {
+                                                spacing: Theme.space-2;
+                                                if root.q-kind-key != "poll" : QButton {
+                                                    width: 82px;
+                                                    label: opt.is-correct ? "✓ Correct" : "Mark";
+                                                    primary: opt.is-correct;
+                                                    clicked => { root.toggle-option-correct(opt.index); }
+                                                }
+                                                QTextField {
+                                                    horizontal-stretch: 1;
+                                                    text: opt.text;
+                                                    edited(val) => { root.update-option-text(opt.index, val); }
+                                                }
+                                                QButton {
+                                                    label: "×";
+                                                    danger: true;
+                                                    clicked => { root.remove-option(opt.index); }
+                                                }
+                                            }
+                                        }
+
+                                        // True / False
+                                        if root.q-kind-key == "true_false" : HorizontalLayout {
+                                            spacing: Theme.space-3;
+                                            Text {
+                                                text: "Correct Answer:";
+                                                color: Theme.text-secondary;
+                                                font-size: Theme.font-sm;
+                                                vertical-alignment: center;
+                                            }
+                                            QButton {
+                                                label: "True";
+                                                primary: root.q-tf-is-true;
+                                                clicked => { root.set-tf-answer(true); }
+                                            }
+                                            QButton {
+                                                label: "False";
+                                                primary: !root.q-tf-is-true;
+                                                clicked => { root.set-tf-answer(false); }
+                                            }
+                                        }
+
+                                        // Short Answer / Fill in the Blank
+                                        if root.q-kind-key == "short_answer" || root.q-kind-key == "fill_in_the_blank" : VerticalLayout {
+                                            spacing: Theme.space-2;
+                                            Text {
+                                                text: "Accepted Answers (comma-separated)";
+                                                color: Theme.text-secondary;
+                                                font-size: Theme.font-sm;
+                                                font-weight: 600;
+                                            }
+                                            QTextField {
+                                                text <=> root.q-accepted-answers;
+                                                placeholder: "e.g., Baku, baki";
+                                                edited(v) => { root.apply-accepted-answers(v, root.q-case-sensitive); }
+                                            }
+                                            QToggle {
+                                                checked <=> root.q-case-sensitive;
+                                                label: "Case Sensitive";
+                                                toggled(cs) => { root.apply-accepted-answers(root.q-accepted-answers, cs); }
+                                            }
+                                        }
+
+                                        // Matching Pairs
+                                        if root.q-kind-key == "matching_pairs" : VerticalLayout {
+                                            spacing: Theme.space-2;
+                                            HorizontalLayout {
+                                                alignment: space-between;
+                                                Text {
+                                                    text: "Matching Pairs";
+                                                    color: Theme.text-secondary;
+                                                    font-size: Theme.font-sm;
+                                                    font-weight: 600;
+                                                }
+                                                QButton {
+                                                    label: "+ Add Pair";
+                                                    clicked => { root.add-pair(); }
+                                                }
+                                            }
+                                            for pair in root.q-pairs : HorizontalLayout {
+                                                spacing: Theme.space-2;
+                                                QTextField {
+                                                    horizontal-stretch: 1;
+                                                    text: pair.left;
+                                                    edited(l) => { root.update-pair(pair.index, l, pair.right); }
+                                                }
+                                                Text {
+                                                    text: "↔";
+                                                    color: Theme.text-muted;
+                                                    vertical-alignment: center;
+                                                }
+                                                QTextField {
+                                                    horizontal-stretch: 1;
+                                                    text: pair.right;
+                                                    edited(r) => { root.update-pair(pair.index, pair.left, r); }
+                                                }
+                                            }
+                                        }
+
+                                        // Ordering
+                                        if root.q-kind-key == "ordering" : VerticalLayout {
+                                            spacing: Theme.space-2;
+                                            HorizontalLayout {
+                                                alignment: space-between;
+                                                Text {
+                                                    text: "Correct Sequence Order";
+                                                    color: Theme.text-secondary;
+                                                    font-size: Theme.font-sm;
+                                                    font-weight: 600;
+                                                }
+                                                QButton {
+                                                    label: "+ Add Step";
+                                                    clicked => { root.add-ordering-item(); }
+                                                }
+                                            }
+                                            for step in root.q-ordering-items : HorizontalLayout {
+                                                spacing: Theme.space-2;
+                                                QBadge { label: "#" + (step.index + 1); }
+                                                QTextField {
+                                                    horizontal-stretch: 1;
+                                                    text: step.text;
+                                                    edited(t) => { root.update-ordering-item(step.index, t); }
+                                                }
+                                            }
+                                        }
+
+                                        // Open-ended
+                                        if root.q-kind-key == "open_ended" : VerticalLayout {
+                                            spacing: Theme.space-2;
+                                            Text {
+                                                text: "Grading Rubric / Sample Guidance";
+                                                color: Theme.text-secondary;
+                                                font-size: Theme.font-sm;
+                                                font-weight: 600;
+                                            }
+                                            QTextArea {
+                                                height: 76px;
+                                                text <=> root.q-open-rubric;
+                                                placeholder: "Optional rubric for teachers...";
+                                                edited(v) => { root.apply-rubric(v); }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    QButton {
+                                        label: "Apply Question Changes";
+                                        primary: true;
+                                        clicked => { root.apply-question-edits(); }
+                                    }
+                                }
+                            }
+                        }
+
+                        // RIGHT INSPECTOR PANEL
+                        Rectangle {
+                            width: 260px;
+                            background: Theme.surface;
+                            border-width: 1px;
+                            border-color: Theme.border;
+
+                            VerticalLayout {
+                                padding: Theme.space-4;
+                                spacing: Theme.space-4;
+                                alignment: start;
+
+                                Text {
+                                    text: "INSPECTOR";
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-xs;
+                                    font-weight: 700;
+                                }
+
+                                QInspectorSection {
+                                    title: "POINTS";
+                                    QTextField { text <=> root.q-points; }
+                                }
+
+                                QInspectorSection {
+                                    title: "TIME LIMIT (SECONDS)";
+                                    QTextField { text <=> root.q-time-limit; }
+                                }
+
+                                QInspectorSection {
+                                    title: "DIFFICULTY";
+                                    QDropdown {
+                                        options: ["Easy", "Medium", "Hard"];
+                                        selected-index <=> root.q-difficulty-index;
+                                    }
+                                }
+
+                                QInspectorSection {
+                                    title: "EXPLANATION";
+                                    QTextArea {
+                                        height: 84px;
+                                        text <=> root.q-explanation;
+                                        placeholder: "Optional explanation shown after reveal...";
+                                    }
+                                }
+
+                                QToggle {
+                                    checked <=> root.q-randomize;
+                                    label: "Randomize Options";
+                                }
+
+                                QButton {
+                                    label: "Update Inspector";
+                                    primary: true;
+                                    clicked => { root.apply-question-edits(); }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── TEMPLATES ──
+                if root.active-nav == "templates" : VerticalLayout {
+                    padding: Theme.space-6;
+                    spacing: Theme.space-4;
+                    alignment: start;
+
+                    Text {
+                        text: "Quiz Templates";
+                        color: Theme.text-primary;
+                        font-size: Theme.font-xl;
+                        font-weight: 700;
+                    }
+
+                    if root.templates.length == 0 : QEmptyState {
+                        title: "No Templates Saved";
+                        subtitle: "Open any quiz in the Editor and click 'Save as Template' to reuse its structure.";
+                    }
+
+                    for tpl in root.templates : QCard {
+                        height: 60px;
+                        HorizontalLayout {
+                            padding-left: Theme.space-4;
+                            padding-right: Theme.space-4;
+                            alignment: space-between;
+                            VerticalLayout {
+                                alignment: center;
+                                Text {
+                                    text: tpl.title;
+                                    color: Theme.text-primary;
+                                    font-size: Theme.font-base;
+                                    font-weight: 600;
+                                }
+                                Text {
+                                    text: tpl.category + " • " + tpl.question-count + " questions";
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-xs;
+                                }
+                            }
+                            QButton {
+                                y: (parent.height - self.height) / 2;
+                                label: "Use Template";
+                                primary: true;
+                                clicked => { root.create-from-template(tpl.id); }
+                            }
+                        }
+                    }
+                }
+
+                // ── MEDIA LIBRARY ──
+                if root.active-nav == "media" : VerticalLayout {
+                    padding: Theme.space-6;
+                    spacing: Theme.space-4;
+                    alignment: start;
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text {
+                            text: "Media Library (" + root.media-assets.length + ")";
+                            color: Theme.text-primary;
+                            font-size: Theme.font-xl;
+                            font-weight: 700;
+                        }
+                        QButton {
+                            label: "Import Media Asset";
+                            primary: true;
+                            clicked => { root.import-media(); }
+                        }
+                    }
+
+                    if root.media-assets.length == 0 : QEmptyState {
+                        title: "Local Media Vault";
+                        subtitle: "Import images (PNG, JPG, WebP, GIF), audio (MP3, WAV, OGG), or video (MP4, WebM) into your quiz packages.";
+                        action-label: "Import Media";
+                        action-clicked => { root.import-media(); }
+                    }
+
+                    for asset in root.media-assets : QCard {
+                        height: 56px;
+                        HorizontalLayout {
+                            padding-left: Theme.space-4;
+                            padding-right: Theme.space-4;
+                            alignment: space-between;
+                            VerticalLayout {
+                                alignment: center;
+                                Text {
+                                    text: asset.filename;
+                                    color: Theme.text-primary;
+                                    font-size: Theme.font-base;
+                                    font-weight: 600;
+                                }
+                                Text {
+                                    text: asset.media-type + " • " + asset.size-label;
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-xs;
+                                }
+                            }
+                            QButton {
+                                y: (parent.height - self.height) / 2;
+                                label: "Delete";
+                                danger: true;
+                                clicked => { root.delete-media(asset.id); }
+                            }
+                        }
                     }
                 }
             }
         }
     }
 
+    // ── QUIZ SETTINGS MODAL ──
+    if root.show-settings-modal : Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #00000088;
+        TouchArea { clicked => { root.show-settings-modal = false; } }
+        Rectangle {
+            width: 480px;
+            height: 460px;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+            border-radius: Theme.radius-lg;
+            TouchArea { }
+            VerticalLayout {
+                padding: Theme.space-6;
+                spacing: Theme.space-3;
+                Text {
+                    text: "Quiz Settings & Scoring";
+                    color: Theme.text-primary;
+                    font-size: Theme.font-lg;
+                    font-weight: 700;
+                }
+                QTextField { text <=> root.active-quiz-title; placeholder: "Quiz Title"; }
+                QTextField { text <=> root.active-quiz-category; placeholder: "Category (e.g., Science)"; }
+                QTextArea { height: 70px; text <=> root.active-quiz-description; placeholder: "Description..."; }
+                QToggle { checked <=> root.setting-time-bonus; label: "Time-Bonus Scoring (up to +50%)"; }
+                QToggle { checked <=> root.setting-shuffle-q; label: "Shuffle Questions"; }
+                QToggle { checked <=> root.setting-shuffle-a; label: "Shuffle Answer Options"; }
+                QToggle { checked <=> root.setting-show-correct; label: "Show Correct Answer After Reveal"; }
+                QToggle { checked <=> root.setting-show-explanation; label: "Show Explanation After Reveal"; }
+                Rectangle { vertical-stretch: 1; }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: Theme.space-2;
+                    QButton { label: "Close"; clicked => { root.show-settings-modal = false; } }
+                    QButton {
+                        label: "Save Settings";
+                        primary: true;
+                        clicked => {
+                            root.save-quiz-settings();
+                            root.show-settings-modal = false;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── QUIZ PREVIEW MODAL ──
+    if root.show-preview-modal : Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #000000AA;
+        TouchArea { }
+        Rectangle {
+            width: 760px;
+            height: 520px;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+            border-radius: Theme.radius-lg;
+            VerticalLayout {
+                padding: Theme.space-6;
+                spacing: Theme.space-4;
+
+                HorizontalLayout {
+                    alignment: space-between;
+                    Text {
+                        text: root.preview-q-progress + "  •  Score: " + root.preview-score;
+                        color: Theme.text-secondary;
+                        font-size: Theme.font-base;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        QTimerPill { seconds-remaining: root.preview-timer-secs; }
+                        QButton { label: "Exit Preview"; clicked => { root.show-preview-modal = false; } }
+                    }
+                }
+
+                QDivider { }
+
+                if !root.preview-finished : VerticalLayout {
+                    spacing: Theme.space-4;
+                    vertical-stretch: 1;
+                    Text {
+                        text: root.preview-q-text;
+                        color: Theme.text-primary;
+                        font-size: Theme.font-xl;
+                        font-weight: 700;
+                        wrap: word-wrap;
+                    }
+                    for opt[idx] in root.preview-options : QAnswerOptionButton {
+                        letter: opt.letter;
+                        text: opt.text;
+                        selected: opt.selected;
+                        revealed: root.preview-revealed;
+                        is-correct: opt.is-correct;
+                        enabled: !root.preview-revealed;
+                        clicked => { root.preview-select-option(idx); }
+                    }
+                    if root.preview-feedback != "" : Text {
+                        text: root.preview-feedback;
+                        color: Theme.secondary-accent;
+                        font-size: Theme.font-base;
+                    }
+                    Rectangle { vertical-stretch: 1; }
+                    if root.preview-revealed : HorizontalLayout {
+                        alignment: end;
+                        QButton {
+                            label: "Next Question";
+                            primary: true;
+                            clicked => { root.preview-next(); }
+                        }
+                    }
+                }
+
+                if root.preview-finished : QEmptyState {
+                    title: "Preview Complete!";
+                    subtitle: "Final Preview Score: " + root.preview-score + " pts";
+                    action-label: "Close Preview";
+                    action-clicked => { root.show-preview-modal = false; }
+                }
+            }
+        }
+    }
+
+    if root.toast-message != "" : QToast {
+        x: parent.width - self.width - Theme.space-6;
+        y: parent.height - self.height - Theme.space-6;
+        width: 360px;
+        message: root.toast-message;
+        is-error: root.toast-is-error;
+        dismiss => { root.toast-message = ""; }
+    }
+
     if root.show-command-palette : QCommandPalette {
         width: 100%;
         height: 100%;
         items: [
-            { id: "new-quiz", title: "Create New Quiz", shortcut: "Ctrl+N" },
+            { id: "save", title: "Save Active Quiz", shortcut: "Ctrl+S" },
+            { id: "preview", title: "Preview Active Quiz", shortcut: "F5" },
+            { id: "export", title: "Export .quizx Package", shortcut: "Ctrl+E" },
+            { id: "import", title: "Import .quizx Package", shortcut: "Ctrl+O" },
             { id: "toggle-theme", title: "Toggle Dark / Light Theme", shortcut: "Ctrl+T" },
             { id: "about", title: "About Quizora Studio", shortcut: "" },
         ];
         executed(id) => {
+            if (id == "save") { root.save-quiz(); }
+            if (id == "preview") { root.start-preview(); }
+            if (id == "export") { root.export-quizx(); }
+            if (id == "import") { root.import-quizx(); }
             if (id == "toggle-theme") { Theme.dark-mode = !Theme.dark-mode; }
             if (id == "about") { root.show-about = true; }
         }

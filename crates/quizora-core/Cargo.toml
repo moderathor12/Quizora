@@ -6,13 +6,20 @@ authors.workspace = true
 license.workspace = true
 
 [dependencies]
+chrono.workspace = true
 quizora-common = { path = "../quizora-common" }
 quizora-import-export = { path = "../quizora-import-export" }
+quizora-media = { path = "../quizora-media" }
 quizora-presentation = { path = "../quizora-presentation" }
 quizora-quiz-engine = { path = "../quizora-quiz-engine" }
+quizora-quizx = { path = "../quizora-quizx" }
 quizora-schema = { path = "../quizora-schema" }
 quizora-settings = { path = "../quizora-settings" }
 quizora-storage = { path = "../quizora-storage" }
+rusqlite.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
