@@ -52,7 +52,8 @@ export component QAnswerOptionButton inherits Rectangle {
 
     min-height: 48px;
     border-radius: Theme.radius-md;
-    background: revealed ? (is-correct ? #1B3B2B : (selected ? #3D1F24 : Theme.surface))
+    background: revealed ? (is-correct ? Theme.success-bg : (selected ? Theme.error-bg : Theme.surface))
+        : ta.pressed ? Theme.interactive-pressed
         : selected ? Theme.interactive
         : (ta.has-hover ? Theme.elevated : Theme.surface);
     border-width: 1px;
@@ -60,8 +61,8 @@ export component QAnswerOptionButton inherits Rectangle {
         : selected ? Theme.accent
         : Theme.border;
 
-    animate background { duration: 120ms; }
-    animate border-color { duration: 120ms; }
+    animate background { duration: Theme.anim-fast; }
+    animate border-color { duration: Theme.anim-fast; }
 
     HorizontalLayout {
         padding: Theme.space-3;

@@ -2,6 +2,11 @@
 
 export global Theme {
     in-out property <bool> dark-mode: true;
+    in-out property <bool> reduced-motion: false;
+
+    // Motion
+    out property <duration> anim-fast: reduced-motion ? 0ms : 120ms;
+    out property <duration> anim-normal: reduced-motion ? 0ms : 180ms;
 
     // Color Palette
     out property <color> bg: dark-mode ? #111315 : #F7F8FA;
@@ -9,22 +14,29 @@ export global Theme {
     out property <color> elevated: dark-mode ? #1D2125 : #F0F2F5;
     out property <color> interactive: dark-mode ? #242A30 : #E5E8EE;
     out property <color> interactive-hover: dark-mode ? #2C333A : #DCE0E8;
+    out property <color> interactive-pressed: dark-mode ? #343C44 : #D0D6E0;
 
     out property <color> text-primary: dark-mode ? #E7E9EC : #111315;
     out property <color> text-secondary: dark-mode ? #9299A1 : #525866;
-    out property <color> text-muted: dark-mode ? #666E78 : #868E9B;
-    out property <color> text-on-accent: #0F1115;
+    out property <color> text-muted: dark-mode ? #666E78 : #6E7785;
+    out property <color> text-on-accent: dark-mode ? #0F1115 : #FFFFFF;
 
     out property <color> border: dark-mode ? #2A3036 : #DDE1E8;
     out property <color> border-subtle: dark-mode ? #21262B : #EAEDF2;
 
     out property <color> accent: dark-mode ? #8B9CFB : #4F63E7;
     out property <color> accent-hover: dark-mode ? #9EADFC : #3E52D6;
+    out property <color> accent-pressed: dark-mode ? #788BF8 : #3345C2;
     out property <color> secondary-accent: dark-mode ? #79C8D8 : #1D8FA6;
 
     out property <color> success: dark-mode ? #79C99A : #238A53;
+    out property <color> success-bg: dark-mode ? #1B3B2B : #E6F6ED;
     out property <color> warning: dark-mode ? #E8BD76 : #C6831B;
+    out property <color> warning-bg: dark-mode ? #3A2E1A : #FDF4E3;
     out property <color> error: dark-mode ? #E47D83 : #CF3B46;
+    out property <color> error-bg: dark-mode ? #3D1F24 : #FCEAEA;
+    out property <color> danger-hover: dark-mode ? #EC9196 : #B82E38;
+    out property <color> scrim: dark-mode ? #00000099 : #0F111566;
 
     // 4px Spacing Grid
     out property <length> space-1: 4px;

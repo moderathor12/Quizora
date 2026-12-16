@@ -9,7 +9,7 @@ export component QConfirmDialog inherits Rectangle {
     callback confirmed();
     callback cancelled();
 
-    background: #00000088;
+    background: Theme.scrim;
 
     TouchArea {
         clicked => { root.cancelled(); }
@@ -67,7 +67,7 @@ export component QAboutDialog inherits Rectangle {
     in property <string> slint-attribution;
     callback close();
 
-    background: #00000088;
+    background: Theme.scrim;
 
     TouchArea {
         clicked => { root.close(); }

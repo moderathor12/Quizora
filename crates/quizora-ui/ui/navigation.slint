@@ -97,7 +97,7 @@ export component QCommandPalette inherits Rectangle {
     callback executed(string);
     callback close();
 
-    background: #00000088;
+    background: Theme.scrim;
 
     TouchArea {
         clicked => { root.close(); }

@@ -1,3 +1,4 @@
+import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../../../crates/quizora-design-system/ui/tokens.slint";
 import {
     QButton,
@@ -13,6 +14,7 @@ import {
     QInspectorSection,
     QListRow,
     QEmptyState,
+    QConfirmDialog,
     QAboutDialog,
     QToolbar,
     QNavItem,
@@ -93,6 +95,8 @@ export component StudioWindow inherits Window {
     in-out property <bool> show-command-palette: false;
     in-out property <bool> show-settings-modal: false;
     in-out property <bool> show-preview-modal: false;
+    in-out property <string> confirm-delete-quiz-id: "";
+    in-out property <string> confirm-delete-media-id: "";
 
     // Toast
     in-out property <string> toast-message: "";
@@ -198,6 +202,40 @@ export component StudioWindow inherits Window {
     callback start-preview();
     callback preview-select-option(int);
     callback preview-next();
+
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.show-about = false;
+                root.show-command-palette = false;
+                root.show-settings-modal = false;
+                root.show-preview-modal = false;
+                root.confirm-delete-quiz-id = "";
+                root.confirm-delete-media-id = "";
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "s" || event.text == "S")) {
+                if (root.has-active-quiz) { root.save-quiz(); }
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "z" || event.text == "Z")) {
+                if (root.can-undo) { root.undo(); }
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "y" || event.text == "Y")) {
+                if (root.can-redo) { root.redo(); }
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "k" || event.text == "K")) {
+                root.show-command-palette = !root.show-command-palette;
+                return accept;
+            }
+            if (event.text == Key.F5 && root.has-active-quiz) {
+                root.start-preview();
+                return accept;
+            }
+            reject
+        }
 
     VerticalLayout {
         QToolbar {
@@ -410,37 +448,44 @@ export component StudioWindow inherits Window {
                         subtitle: "Create your first quiz above or import an existing .quizx package.";
                     }
 
-                    for item in root.library-quizzes : QCard {
-                        height: 60px;
-                        interactive: true;
-                        clicked => { root.open-quiz(item.id); }
-
-                        HorizontalLayout {
-                            padding-left: Theme.space-4;
-                            padding-right: Theme.space-4;
-                            alignment: space-between;
-
-                            VerticalLayout {
-                                alignment: center;
-                                spacing: 2px;
-                                Text {
-                                    text: item.title;
-                                    color: Theme.text-primary;
-                                    font-size: Theme.font-base;
-                                    font-weight: 600;
-                                }
-                                Text {
-                                    text: item.question-count + " questions • " + item.status;
-                                    color: Theme.text-muted;
-                                    font-size: Theme.font-xs;
-                                }
-                            }
-
-                            QButton {
-                                y: (parent.height - self.height) / 2;
-                                label: "Open";
-                                primary: true;
+                    ScrollView {
+                        vertical-stretch: 1;
+                        VerticalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            for item in root.library-quizzes : QCard {
+                                height: 60px;
+                                interactive: true;
                                 clicked => { root.open-quiz(item.id); }
+
+                                HorizontalLayout {
+                                    padding-left: Theme.space-4;
+                                    padding-right: Theme.space-4;
+                                    alignment: space-between;
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        spacing: 2px;
+                                        Text {
+                                            text: item.title;
+                                            color: Theme.text-primary;
+                                            font-size: Theme.font-base;
+                                            font-weight: 600;
+                                        }
+                                        Text {
+                                            text: item.question-count + " questions • " + item.status;
+                                            color: Theme.text-muted;
+                                            font-size: Theme.font-xs;
+                                        }
+                                    }
+
+                                    QButton {
+                                        y: (parent.height - self.height) / 2;
+                                        label: "Open";
+                                        primary: true;
+                                        clicked => { root.open-quiz(item.id); }
+                                    }
+                                }
                             }
                         }
                     }
@@ -482,51 +527,58 @@ export component StudioWindow inherits Window {
                         subtitle: "Adjust your search filter or create a new quiz.";
                     }
 
-                    for item in root.library-quizzes : QCard {
-                        height: 58px;
-                        HorizontalLayout {
-                            padding-left: Theme.space-4;
-                            padding-right: Theme.space-4;
-                            alignment: space-between;
+                    ScrollView {
+                        vertical-stretch: 1;
+                        VerticalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            for item in root.library-quizzes : QCard {
+                                height: 58px;
+                                HorizontalLayout {
+                                    padding-left: Theme.space-4;
+                                    padding-right: Theme.space-4;
+                                    alignment: space-between;
 
-                            VerticalLayout {
-                                alignment: center;
-                                Text {
-                                    text: item.title;
-                                    color: Theme.text-primary;
-                                    font-size: Theme.font-base;
-                                    font-weight: 600;
-                                }
-                                Text {
-                                    text: item.question-count + " questions • " + item.status;
-                                    color: Theme.text-muted;
-                                    font-size: Theme.font-xs;
-                                }
-                            }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Text {
+                                            text: item.title;
+                                            color: Theme.text-primary;
+                                            font-size: Theme.font-base;
+                                            font-weight: 600;
+                                        }
+                                        Text {
+                                            text: item.question-count + " questions • " + item.status;
+                                            color: Theme.text-muted;
+                                            font-size: Theme.font-xs;
+                                        }
+                                    }
 
-                            HorizontalLayout {
-                                spacing: Theme.space-2;
-                                QButton {
-                                    y: (parent.height - self.height) / 2;
-                                    label: item.is-favorite ? "★" : "☆";
-                                    clicked => { root.toggle-favorite(item.id, !item.is-favorite); }
-                                }
-                                QButton {
-                                    y: (parent.height - self.height) / 2;
-                                    label: item.is-archived ? "Unarchive" : "Archive";
-                                    clicked => { root.toggle-archive(item.id, !item.is-archived); }
-                                }
-                                QButton {
-                                    y: (parent.height - self.height) / 2;
-                                    label: "Edit";
-                                    primary: true;
-                                    clicked => { root.open-quiz(item.id); }
-                                }
-                                QButton {
-                                    y: (parent.height - self.height) / 2;
-                                    label: "Delete";
-                                    danger: true;
-                                    clicked => { root.delete-quiz(item.id); }
+                                    HorizontalLayout {
+                                        spacing: Theme.space-2;
+                                        QButton {
+                                            y: (parent.height - self.height) / 2;
+                                            label: item.is-favorite ? "★" : "☆";
+                                            clicked => { root.toggle-favorite(item.id, !item.is-favorite); }
+                                        }
+                                        QButton {
+                                            y: (parent.height - self.height) / 2;
+                                            label: item.is-archived ? "Unarchive" : "Archive";
+                                            clicked => { root.toggle-archive(item.id, !item.is-archived); }
+                                        }
+                                        QButton {
+                                            y: (parent.height - self.height) / 2;
+                                            label: "Edit";
+                                            primary: true;
+                                            clicked => { root.open-quiz(item.id); }
+                                        }
+                                        QButton {
+                                            y: (parent.height - self.height) / 2;
+                                            label: "Delete";
+                                            danger: true;
+                                            clicked => { root.confirm-delete-quiz-id = item.id; }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -584,39 +636,44 @@ export component StudioWindow inherits Window {
 
                                 QDivider { }
 
-                                for q in root.editor-questions : QListRow {
-                                    selected: q.index == root.selected-question-index;
-                                    clicked => { root.select-question(q.index); }
+                                ScrollView {
+                                    vertical-stretch: 1;
+                                    VerticalLayout {
+                                        spacing: Theme.space-1;
+                                        alignment: start;
+                                        for q in root.editor-questions : QListRow {
+                                            selected: q.index == root.selected-question-index;
+                                            clicked => { root.select-question(q.index); }
 
-                                    HorizontalLayout {
-                                        padding-left: Theme.space-2;
-                                        padding-right: Theme.space-2;
-                                        spacing: Theme.space-2;
-                                        Text {
-                                            text: (q.index + 1) + ".";
-                                            color: Theme.accent;
-                                            font-size: Theme.font-sm;
-                                            font-weight: 700;
-                                            vertical-alignment: center;
-                                        }
-                                        VerticalLayout {
-                                            alignment: center;
-                                            Text {
-                                                text: q.text;
-                                                color: Theme.text-primary;
-                                                font-size: Theme.font-sm;
-                                                overflow: elide;
-                                            }
-                                            Text {
-                                                text: q.kind-label;
-                                                color: Theme.text-muted;
-                                                font-size: Theme.font-xs;
+                                            HorizontalLayout {
+                                                padding-left: Theme.space-2;
+                                                padding-right: Theme.space-2;
+                                                spacing: Theme.space-2;
+                                                Text {
+                                                    text: (q.index + 1) + ".";
+                                                    color: Theme.accent;
+                                                    font-size: Theme.font-sm;
+                                                    font-weight: 700;
+                                                    vertical-alignment: center;
+                                                }
+                                                VerticalLayout {
+                                                    alignment: center;
+                                                    Text {
+                                                        text: q.text;
+                                                        color: Theme.text-primary;
+                                                        font-size: Theme.font-sm;
+                                                        overflow: elide;
+                                                    }
+                                                    Text {
+                                                        text: q.kind-label;
+                                                        color: Theme.text-muted;
+                                                        font-size: Theme.font-xs;
+                                                    }
+                                                }
                                             }
                                         }
                                     }
                                 }
-
-                                Rectangle { vertical-stretch: 1; }
 
                                 HorizontalLayout {
                                     spacing: Theme.space-1;
@@ -1050,7 +1107,7 @@ export component StudioWindow inherits Window {
                                 y: (parent.height - self.height) / 2;
                                 label: "Delete";
                                 danger: true;
-                                clicked => { root.delete-media(asset.id); }
+                                clicked => { root.confirm-delete-media-id = asset.id; }
                             }
                         }
                     }
@@ -1063,7 +1120,7 @@ export component StudioWindow inherits Window {
     if root.show-settings-modal : Rectangle {
         width: 100%;
         height: 100%;
-        background: #00000088;
+        background: Theme.scrim;
         TouchArea { clicked => { root.show-settings-modal = false; } }
         Rectangle {
             width: 480px;
@@ -1112,7 +1169,7 @@ export component StudioWindow inherits Window {
     if root.show-preview-modal : Rectangle {
         width: 100%;
         height: 100%;
-        background: #000000AA;
+        background: Theme.scrim;
         TouchArea { }
         Rectangle {
             width: 760px;
@@ -1219,6 +1276,34 @@ export component StudioWindow inherits Window {
         close => { root.show-command-palette = false; }
     }
 
+    if root.confirm-delete-quiz-id != "" : QConfirmDialog {
+        width: 100%;
+        height: 100%;
+        title: "Delete Quiz?";
+        message: "This will permanently remove the quiz and its local questions from Studio.";
+        confirm-label: "Delete Quiz";
+        danger: true;
+        confirmed => {
+            root.delete-quiz(root.confirm-delete-quiz-id);
+            root.confirm-delete-quiz-id = "";
+        }
+        cancelled => { root.confirm-delete-quiz-id = ""; }
+    }
+
+    if root.confirm-delete-media-id != "" : QConfirmDialog {
+        width: 100%;
+        height: 100%;
+        title: "Delete Media Asset?";
+        message: "This will remove the media file from your local Media Vault and detach it from questions.";
+        confirm-label: "Delete Media";
+        danger: true;
+        confirmed => {
+            root.delete-media(root.confirm-delete-media-id);
+            root.confirm-delete-media-id = "";
+        }
+        cancelled => { root.confirm-delete-media-id = ""; }
+    }
+
     if root.show-about : QAboutDialog {
         width: 100%;
         height: 100%;
@@ -1228,4 +1313,5 @@ export component StudioWindow inherits Window {
         slint-attribution: root.slint-attribution;
         close => { root.show-about = false; }
     }
+    } // end FocusScope
 }

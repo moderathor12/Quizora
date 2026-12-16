@@ -1,7 +1,7 @@
 # Quizora 2.0 — Development Status
 
 **Last Updated:** 2026-12-15  
-**Current Phase:** Phase 8 — Polish (Phase 0–7 Complete)
+**Current Phase:** Phase 9 — Windows Release (Phase 0–8 Complete)
 
 ## Completed Tasks
 - [x] **Phase 0:** Audited existing Quizora 1.x repository, Git history (`efb270c`), `.quizx` v1.0 spec, Rust `quizx.rs` & `db.rs`, TypeScript `quiz-schema` & `game-core`, and local Windows environment.
@@ -14,9 +14,10 @@
 - [x] **Phase 5:** Implemented Quizora Studio (`quizora-import-export`, `quizora-core`, `quizora-studio` Slint UI): Dashboard, Quiz Library (search, favorite, archive, delete), Multi-panel Quiz Editor (all 9 question types + answer/option/pair/ordering/rubric editors, undo/redo, reorder, duplicate, delete, media attach/clear), Inspector, Quiz Settings modal, Quiz Preview (`PresentationController`), Templates (`Save as Template` & `Use Template`), Media Library, and `.quizx` export/import with nested ID uniqueness and file-backed SQLite persistence verified across restarts.
 - [x] **Phase 6:** Implemented Quizora Viewer (`quizora-viewer` Slint UI + `PresentationController` + SQLite): Home screen (`.quizx` open dialog, recent files, SQLite session history, CLI file-open), Quiz Info screen, 16:9 & Fullscreen Presentation Engine with live 250ms countdown timer, all question types, answer evaluation, scoring, Results & deterministic Leaderboard, Restart, and SQLite session persistence (`studio_quizx_opens_and_plays_offline_in_viewer` test passing).
 - [x] **Phase 7:** Hardened `.quizx` format (`quizora-quizx`): configurable `QuizxLimits` with checked arithmetic, raw ZIP Central Directory pre-validation (duplicate normalized paths, unsupported compression methods, declared size/ratio bombs, offset overflows), `validate_quiz` schema checks, deterministic lexicographical asset export, user-facing `QuizxError::user_message()`, 9 hostile/compatibility tests (`security_and_compatibility.rs`), `fixtures/quizx/`, `docs/v2/QUIZX_FORMAT.md`, and `docs/v2/SECURITY.md`.
+- [x] **Phase 8:** Completed Visual & UX Polish (`PHASE_8_VISUAL_AUDIT.md`, `PHASE_8_QA_REPORT.md`): fixed Light-theme contrast, removed hardcoded colors into `tokens.slint`, added pressed states and `reduced-motion` support, added `ScrollView` containers in Studio and Viewer, wired `QConfirmDialog` for destructive deletes, added `FocusScope` keyboard shortcuts in both apps, verified 22/22 automated tests, and smoke-launched both Windows `.exe` binaries (`STUDIO_ALIVE=True`, `VIEWER_ALIVE=True`).
 
 ## In Progress
-- [ ] **Phase 8 — Polish:** Keyboard shortcuts, context menus, loading/error/empty states, accessibility, and performance/software-rendering verification.
+- [ ] **Phase 9 — Windows Release:** Release builds (`--release`), Windows `.exe` icons & version metadata, third-party license inventory (`THIRD_PARTY_LICENSES.md`), Windows installer script (Inno Setup / WiX), `.quizx` file association, and `docs/v2/BUILD_GUIDE.md`.
 
 ## Remaining Phases
 - [ ] Phase 3 — Core Engine

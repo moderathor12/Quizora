@@ -1,3 +1,4 @@
+import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../../../crates/quizora-design-system/ui/tokens.slint";
 import {
     QButton,
@@ -108,6 +109,41 @@ export component ViewerWindow inherits Window {
     callback restart-quiz();
     callback back-to-home();
     callback toggle-fullscreen();
+
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.F11) {
+                root.toggle-fullscreen();
+                return accept;
+            }
+            if (event.text == Key.Escape) {
+                if (root.show-about) {
+                    root.show-about = false;
+                    return accept;
+                }
+                if (root.is-fullscreen) {
+                    root.toggle-fullscreen();
+                    return accept;
+                }
+            }
+            if (root.screen == "play") {
+                if (root.play-revealed && (event.text == Key.Return || event.text == " ")) {
+                    root.next-question();
+                    return accept;
+                }
+                if (!root.play-revealed) {
+                    if (event.text == "1") { root.select-option(0); return accept; }
+                    if (event.text == "2") { root.select-option(1); return accept; }
+                    if (event.text == "3") { root.select-option(2); return accept; }
+                    if (event.text == "4") { root.select-option(3); return accept; }
+                    if (event.text == "5") { root.select-option(4); return accept; }
+                    if (event.text == "6") { root.select-option(5); return accept; }
+                    if (event.text == "7") { root.select-option(6); return accept; }
+                    if (event.text == "8") { root.select-option(7); return accept; }
+                }
+            }
+            reject
+        }
 
     VerticalLayout {
         QToolbar {
@@ -396,23 +432,27 @@ export component ViewerWindow inherits Window {
                         || root.play-question-kind == "image_question"
                         || root.play-question-kind == "true_false"
                         || root.play-question-kind == "multiple_select"
-                        || root.play-question-kind == "poll" : VerticalLayout {
-                        spacing: Theme.space-3;
-                        for opt in root.play-options : QAnswerOptionButton {
-                            letter: opt.letter;
-                            text: opt.text;
-                            selected: opt.selected;
-                            revealed: root.play-revealed;
-                            is-correct: opt.is-correct;
-                            enabled: !root.play-revealed;
-                            clicked => { root.select-option(opt.index); }
-                        }
-                        if root.play-question-kind == "multiple_select" && !root.play-revealed : HorizontalLayout {
-                            alignment: end;
-                            QButton {
-                                label: "Submit Selection";
-                                primary: true;
-                                clicked => { root.submit-multi-or-text(); }
+                        || root.play-question-kind == "poll" : ScrollView {
+                        vertical-stretch: 1;
+                        VerticalLayout {
+                            spacing: Theme.space-3;
+                            alignment: start;
+                            for opt in root.play-options : QAnswerOptionButton {
+                                letter: opt.letter;
+                                text: opt.text;
+                                selected: opt.selected;
+                                revealed: root.play-revealed;
+                                is-correct: opt.is-correct;
+                                enabled: !root.play-revealed;
+                                clicked => { root.select-option(opt.index); }
+                            }
+                            if root.play-question-kind == "multiple_select" && !root.play-revealed : HorizontalLayout {
+                                alignment: end;
+                                QButton {
+                                    label: "Submit Selection";
+                                    primary: true;
+                                    clicked => { root.submit-multi-or-text(); }
+                                }
                             }
                         }
                     }
@@ -558,27 +598,32 @@ export component ViewerWindow inherits Window {
                 font-weight: 600;
             }
 
-            for row in root.leaderboard : QCard {
-                height: 48px;
-                HorizontalLayout {
-                    padding-left: Theme.space-4;
-                    padding-right: Theme.space-4;
-                    alignment: space-between;
-                    Text {
-                        text: "#" + row.rank + "   " + row.name;
-                        color: Theme.text-primary;
-                        font-size: Theme.font-base;
-                        font-weight: 600;
-                        vertical-alignment: center;
-                    }
-                    QBadge {
-                        y: (parent.height - self.height) / 2;
-                        label: row.score + " pts";
+            ScrollView {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    spacing: Theme.space-2;
+                    alignment: start;
+                    for row in root.leaderboard : QCard {
+                        height: 48px;
+                        HorizontalLayout {
+                            padding-left: Theme.space-4;
+                            padding-right: Theme.space-4;
+                            alignment: space-between;
+                            Text {
+                                text: "#" + row.rank + "   " + row.name;
+                                color: Theme.text-primary;
+                                font-size: Theme.font-base;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                            QBadge {
+                                y: (parent.height - self.height) / 2;
+                                label: row.score + " pts";
+                            }
+                        }
                     }
                 }
             }
-
-            Rectangle { vertical-stretch: 1; }
 
             HorizontalLayout {
                 alignment: end;
@@ -614,4 +659,5 @@ export component ViewerWindow inherits Window {
         slint-attribution: root.slint-attribution;
         close => { root.show-about = false; }
     }
+    } // end FocusScope
 }

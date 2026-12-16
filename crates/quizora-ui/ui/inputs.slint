@@ -11,15 +11,15 @@ export component QButton inherits Rectangle {
     height: 32px;
     border-radius: Theme.radius-md;
     background: !enabled ? Theme.elevated
-        : danger ? (ta.has-hover ? #EC9196 : Theme.error)
-        : primary ? (ta.has-hover ? Theme.accent-hover : Theme.accent)
-        : ghost ? (ta.has-hover ? Theme.interactive : transparent)
-        : (ta.has-hover ? Theme.interactive-hover : Theme.interactive);
+        : danger ? (ta.pressed ? Theme.error : (ta.has-hover ? Theme.danger-hover : Theme.error))
+        : primary ? (ta.pressed ? Theme.accent-pressed : (ta.has-hover ? Theme.accent-hover : Theme.accent))
+        : ghost ? (ta.pressed ? Theme.interactive-pressed : (ta.has-hover ? Theme.interactive : transparent))
+        : (ta.pressed ? Theme.interactive-pressed : (ta.has-hover ? Theme.interactive-hover : Theme.interactive));
     border-width: (primary || danger || ghost) ? 0px : 1px;
     border-color: Theme.border;
     opacity: enabled ? 1.0 : 0.45;
 
-    animate background { duration: 120ms; }
+    animate background { duration: Theme.anim-fast; }
 
     HorizontalLayout {
         padding-left: Theme.space-3;
