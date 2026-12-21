@@ -3,7 +3,7 @@ import { QButton } from "inputs.slint";
 
 export component QBadge inherits Rectangle {
     in property <string> label;
-    in property <color> badge-color: Theme.accent;
+    in property <color> badge-color: Theme.text-secondary;
 
     height: 22px;
     border-radius: Theme.radius-sm;
@@ -34,8 +34,8 @@ export component QCard inherits Rectangle {
     border-color: (interactive && ta.has-hover) ? Theme.accent : Theme.border;
     border-radius: Theme.radius-lg;
 
-    animate background { duration: 120ms; }
-    animate border-color { duration: 120ms; }
+    animate background { duration: Theme.anim-fast; }
+    animate border-color { duration: Theme.anim-fast; }
 
     ta := TouchArea {
         enabled: root.interactive;
@@ -108,6 +108,8 @@ export component QListRow inherits Rectangle {
 export component QEmptyState inherits Rectangle {
     in property <string> title;
     in property <string> subtitle;
+    in property <image> icon;
+    in property <bool> has-icon: false;
     in property <string> action-label: "";
     callback action-clicked();
 
@@ -116,6 +118,24 @@ export component QEmptyState inherits Rectangle {
     VerticalLayout {
         alignment: center;
         spacing: Theme.space-3;
+
+        if root.has-icon : HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 48px;
+                height: 48px;
+                border-radius: Theme.radius-lg;
+                background: Theme.elevated;
+                border-width: 1px;
+                border-color: Theme.border;
+                Image {
+                    source: root.icon;
+                    width: 22px;
+                    height: 22px;
+                    colorize: Theme.text-muted;
+                }
+            }
+        }
 
         Text {
             text: root.title;

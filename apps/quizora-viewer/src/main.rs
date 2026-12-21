@@ -53,20 +53,33 @@ fn kind_key(kind: QuestionKind) -> &'static str {
 }
 
 fn sync_home(window: &ViewerWindow, state: &ViewerState) {
+    let mut seen = HashSet::new();
     let files: Vec<RecentFileItem> = state
         .settings
         .recent_files
         .iter()
-        .map(|p| {
+        .filter_map(|p| {
+            let canonical = std::fs::canonicalize(p)
+                .map(|c| c.display().to_string())
+                .unwrap_or_else(|_| p.clone());
+            if !seen.insert(canonical) {
+                return None;
+            }
             let title = Path::new(p)
+                .file_stem()
+                .and_then(|n| n.to_str())
+                .unwrap_or("Quiz")
+                .to_string();
+            let filename = Path::new(p)
                 .file_name()
                 .and_then(|n| n.to_str())
                 .unwrap_or("quiz.quizx")
                 .to_string();
-            RecentFileItem {
+            Some(RecentFileItem {
                 title: title.into(),
+                subtitle: format!("{filename}  •  Quiz Package").into(),
                 path: p.clone().into(),
-            }
+            })
         })
         .collect();
     window.set_recent_files(ModelRc::new(VecModel::from(files)));
@@ -101,8 +114,17 @@ fn load_package_into_info(window: &ViewerWindow, state: &mut ViewerState, path: 
             window.set_info_question_count(qcount as i32);
             window.set_info_duration(format!("{mins} min").into());
 
-            let p_str = path.display().to_string();
-            state.settings.recent_files.retain(|x| x != &p_str);
+            let p_str = std::fs::canonicalize(path)
+                .unwrap_or_else(|_| path.to_path_buf())
+                .display()
+                .to_string();
+            state.settings.recent_files.retain(|x| {
+                let cx = std::fs::canonicalize(x)
+                    .unwrap_or_else(|_| PathBuf::from(x))
+                    .display()
+                    .to_string();
+                cx != p_str
+            });
             state.settings.recent_files.insert(0, p_str);
             state.settings.recent_files.truncate(8);
             let _ = state.settings.save(&state.settings_path);

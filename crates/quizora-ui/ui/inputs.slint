@@ -2,21 +2,25 @@ import { Theme } from "../../quizora-design-system/ui/tokens.slint";
 
 export component QButton inherits Rectangle {
     in property <string> label;
+    in property <image> icon;
+    in property <bool> has-icon: false;
     in property <bool> primary: false;
+    in property <bool> accent-style: false;
     in property <bool> danger: false;
     in property <bool> ghost: false;
     in property <bool> enabled: true;
     callback clicked();
 
-    height: 32px;
+    height: 34px;
     border-radius: Theme.radius-md;
     background: !enabled ? Theme.elevated
         : danger ? (ta.pressed ? Theme.error : (ta.has-hover ? Theme.danger-hover : Theme.error))
-        : primary ? (ta.pressed ? Theme.accent-pressed : (ta.has-hover ? Theme.accent-hover : Theme.accent))
+        : primary ? (ta.pressed ? Theme.primary-pressed : (ta.has-hover ? Theme.primary-hover : Theme.primary-bg))
+        : accent-style ? (ta.pressed ? Theme.accent-pressed : (ta.has-hover ? Theme.accent-hover : Theme.accent))
         : ghost ? (ta.pressed ? Theme.interactive-pressed : (ta.has-hover ? Theme.interactive : transparent))
-        : (ta.pressed ? Theme.interactive-pressed : (ta.has-hover ? Theme.interactive-hover : Theme.interactive));
-    border-width: (primary || danger || ghost) ? 0px : 1px;
-    border-color: Theme.border;
+        : (ta.pressed ? Theme.interactive-pressed : (ta.has-hover ? Theme.elevated : Theme.surface));
+    border-width: (primary || accent-style || danger || ghost) ? 0px : 1px;
+    border-color: ta.has-hover ? Theme.border : Theme.border;
     opacity: enabled ? 1.0 : 0.45;
 
     animate background { duration: Theme.anim-fast; }
@@ -24,10 +28,24 @@ export component QButton inherits Rectangle {
     HorizontalLayout {
         padding-left: Theme.space-3;
         padding-right: Theme.space-3;
+        spacing: Theme.space-2;
         alignment: center;
+
+        if root.has-icon : Image {
+            source: root.icon;
+            width: 15px;
+            height: 15px;
+            y: (parent.height - self.height) / 2;
+            colorize: primary ? Theme.primary-text
+                : (accent-style || danger) ? Theme.text-on-accent
+                : Theme.text-secondary;
+        }
+
         Text {
             text: root.label;
-            color: (primary || danger) ? Theme.text-on-accent : Theme.text-primary;
+            color: primary ? Theme.primary-text
+                : (accent-style || danger) ? Theme.text-on-accent
+                : Theme.text-primary;
             font-size: Theme.font-base;
             font-weight: 600;
             vertical-alignment: center;
@@ -42,25 +60,34 @@ export component QButton inherits Rectangle {
 }
 
 export component QIconButton inherits Rectangle {
-    in property <string> icon-text;
-    in property <string> tooltip-label: "";
+    in property <image> icon;
+    in property <string> icon-text: "";
+    in property <bool> has-icon: false;
     in property <bool> active: false;
     in property <bool> enabled: true;
     callback clicked();
 
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     border-radius: Theme.radius-md;
     background: !enabled ? transparent
-        : active ? Theme.interactive
+        : active ? Theme.accent-subtle
+        : ta.pressed ? Theme.interactive-pressed
         : (ta.has-hover ? Theme.interactive : transparent);
     border-width: active ? 1px : 0px;
-    border-color: Theme.border;
-    opacity: enabled ? 1.0 : 0.4;
+    border-color: Theme.accent;
+    opacity: enabled ? 1.0 : 0.35;
 
-    animate background { duration: 120ms; }
+    animate background { duration: Theme.anim-fast; }
 
-    Text {
+    if root.has-icon : Image {
+        source: root.icon;
+        width: 16px;
+        height: 16px;
+        colorize: active ? Theme.accent : Theme.text-secondary;
+    }
+
+    if !root.has-icon : Text {
         text: root.icon-text;
         color: active ? Theme.accent : Theme.text-secondary;
         font-size: Theme.font-md;
@@ -82,13 +109,13 @@ export component QTextField inherits Rectangle {
     callback edited(string);
     callback accepted(string);
 
-    height: 34px;
+    height: 36px;
     border-radius: Theme.radius-md;
     background: Theme.elevated;
     border-width: 1px;
     border-color: input.has-focus ? Theme.accent : Theme.border;
 
-    animate border-color { duration: 120ms; }
+    animate border-color { duration: Theme.anim-fast; }
 
     HorizontalLayout {
         padding-left: Theme.space-3;
@@ -127,7 +154,7 @@ export component QTextArea inherits Rectangle {
     border-width: 1px;
     border-color: input.has-focus ? Theme.accent : Theme.border;
 
-    animate border-color { duration: 120ms; }
+    animate border-color { duration: Theme.anim-fast; }
 
     input := TextInput {
         x: Theme.space-3;
@@ -157,7 +184,7 @@ export component QSearchInput inherits Rectangle {
     in property <string> placeholder: "Search...";
     callback changed(string);
 
-    height: 32px;
+    height: 34px;
     border-radius: Theme.radius-md;
     background: Theme.elevated;
     border-width: 1px;
@@ -168,11 +195,12 @@ export component QSearchInput inherits Rectangle {
         padding-right: Theme.space-2;
         spacing: Theme.space-2;
 
-        Text {
-            text: "⌕";
-            color: Theme.text-muted;
-            font-size: Theme.font-md;
-            vertical-alignment: center;
+        Image {
+            source: @image-url("../../../assets/icons/ui/search.svg");
+            width: 14px;
+            height: 14px;
+            y: (parent.height - self.height) / 2;
+            colorize: Theme.text-muted;
         }
 
         input := TextInput {
@@ -187,7 +215,7 @@ export component QSearchInput inherits Rectangle {
     }
 
     if root.query == "" : Text {
-        x: Theme.space-8;
+        x: Theme.space-8 + 4px;
         text: root.placeholder;
         color: Theme.text-muted;
         font-size: Theme.font-base;
@@ -213,7 +241,7 @@ export component QToggle inherits Rectangle {
             background: root.checked ? Theme.accent : Theme.interactive;
             border-width: 1px;
             border-color: root.checked ? Theme.accent : Theme.border;
-            animate background { duration: 140ms; }
+            animate background { duration: Theme.anim-fast; }
 
             Rectangle {
                 x: root.checked ? 18px : 2px;
@@ -221,8 +249,8 @@ export component QToggle inherits Rectangle {
                 width: 14px;
                 height: 14px;
                 border-radius: 7px;
-                background: root.checked ? Theme.text-on-accent : Theme.text-secondary;
-                animate x { duration: 140ms; }
+                background: #FFFFFF;
+                animate x { duration: Theme.anim-fast; }
             }
         }
 
@@ -251,7 +279,7 @@ export component QDropdown inherits Rectangle {
 
     in-out property <bool> open: false;
 
-    height: 34px;
+    height: 36px;
     border-radius: Theme.radius-md;
     background: Theme.elevated;
     border-width: 1px;
@@ -271,11 +299,14 @@ export component QDropdown inherits Rectangle {
             vertical-alignment: center;
         }
 
-        Text {
-            text: root.open ? "▴" : "▾";
-            color: Theme.text-secondary;
-            font-size: Theme.font-sm;
-            vertical-alignment: center;
+        Image {
+            source: root.open
+                ? @image-url("../../../assets/icons/ui/chevron-up.svg")
+                : @image-url("../../../assets/icons/ui/chevron-down.svg");
+            width: 14px;
+            height: 14px;
+            y: (parent.height - self.height) / 2;
+            colorize: Theme.text-secondary;
         }
     }
 
@@ -287,7 +318,7 @@ export component QDropdown inherits Rectangle {
     if root.open : Rectangle {
         y: parent.height + 4px;
         width: parent.width;
-        height: root.options.length * 30px + 8px;
+        height: root.options.length * 32px + 8px;
         background: Theme.surface;
         border-width: 1px;
         border-color: Theme.border;
@@ -297,9 +328,9 @@ export component QDropdown inherits Rectangle {
         VerticalLayout {
             padding: 4px;
             for opt[idx] in root.options : Rectangle {
-                height: 30px;
+                height: 32px;
                 border-radius: Theme.radius-sm;
-                background: idx == root.selected-index ? Theme.interactive
+                background: idx == root.selected-index ? Theme.accent-subtle
                     : (opt-ta.has-hover ? Theme.elevated : transparent);
 
                 HorizontalLayout {
@@ -307,7 +338,7 @@ export component QDropdown inherits Rectangle {
                     padding-right: Theme.space-2;
                     Text {
                         text: opt;
-                        color: idx == root.selected-index ? Theme.accent : Theme.text-primary;
+                        color: idx == root.selected-index ? Theme.secondary-accent : Theme.text-primary;
                         font-size: Theme.font-base;
                         vertical-alignment: center;
                     }

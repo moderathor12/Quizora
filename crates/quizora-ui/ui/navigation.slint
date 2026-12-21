@@ -3,28 +3,43 @@ import { QSearchInput } from "inputs.slint";
 
 export component QNavItem inherits Rectangle {
     in property <string> label;
-    in property <string> icon-text: "•";
+    in property <image> icon;
+    in property <bool> has-icon: false;
     in property <bool> active: false;
     callback clicked();
 
-    height: 34px;
+    height: 36px;
     border-radius: Theme.radius-md;
-    background: active ? Theme.interactive : (ta.has-hover ? Theme.elevated : transparent);
+    background: active ? Theme.accent-subtle
+        : ta.pressed ? Theme.interactive-pressed
+        : (ta.has-hover ? Theme.elevated : transparent);
     border-width: active ? 1px : 0px;
-    border-color: Theme.border;
+    border-color: active ? Theme.border : transparent;
 
-    animate background { duration: 100ms; }
+    animate background { duration: Theme.anim-fast; }
+
+    // Subtle left active bar
+    if root.active : Rectangle {
+        x: 0px;
+        y: 8px;
+        width: 3px;
+        height: parent.height - 16px;
+        border-radius: 2px;
+        background: Theme.accent;
+    }
 
     HorizontalLayout {
         padding-left: Theme.space-3;
         padding-right: Theme.space-3;
-        spacing: Theme.space-2;
+        spacing: Theme.space-3;
+        alignment: start;
 
-        Text {
-            text: root.icon-text;
-            color: active ? Theme.accent : Theme.text-muted;
-            font-size: Theme.font-base;
-            vertical-alignment: center;
+        if root.has-icon : Image {
+            source: root.icon;
+            width: 16px;
+            height: 16px;
+            y: (parent.height - self.height) / 2;
+            colorize: active ? Theme.secondary-accent : Theme.text-muted;
         }
 
         Text {
@@ -71,14 +86,14 @@ export component QTabItem inherits Rectangle {
 }
 
 export component QToolbar inherits Rectangle {
-    height: 44px;
+    height: 52px;
     background: Theme.surface;
     border-width: 1px;
     border-color: Theme.border;
 
     HorizontalLayout {
-        padding-left: Theme.space-4;
-        padding-right: Theme.space-4;
+        padding-left: Theme.space-5;
+        padding-right: Theme.space-5;
         spacing: Theme.space-3;
         alignment: space-between;
         @children
@@ -106,7 +121,7 @@ export component QCommandPalette inherits Rectangle {
     Rectangle {
         y: 80px;
         width: 520px;
-        height: Math.min(420px, 64px + root.items.length * 38px);
+        height: Math.min(420px, 68px + root.items.length * 38px);
         background: Theme.surface;
         border-width: 1px;
         border-color: Theme.border;
@@ -124,9 +139,9 @@ export component QCommandPalette inherits Rectangle {
             }
 
             for item in root.items : Rectangle {
-                height: 34px;
+                height: 36px;
                 border-radius: Theme.radius-md;
-                background: item-ta.has-hover ? Theme.interactive : transparent;
+                background: item-ta.has-hover ? Theme.elevated : transparent;
 
                 HorizontalLayout {
                     padding-left: Theme.space-3;

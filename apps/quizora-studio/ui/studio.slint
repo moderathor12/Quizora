@@ -240,7 +240,7 @@ export component StudioWindow inherits Window {
     VerticalLayout {
         QToolbar {
             HorizontalLayout {
-                spacing: Theme.space-2;
+                spacing: Theme.space-3;
                 alignment: start;
                 QLogoMark { y: (parent.height - self.height) / 2; }
                 Text {
@@ -256,7 +256,7 @@ export component StudioWindow inherits Window {
                 }
                 if root.has-active-quiz : QBadge {
                     y: (parent.height - self.height) / 2;
-                    label: root.is-dirty ? "Unsaved" : "Saved";
+                    label: root.is-dirty ? "Unsaved changes" : "Saved";
                     badge-color: root.is-dirty ? Theme.warning : Theme.success;
                 }
             }
@@ -268,24 +268,30 @@ export component StudioWindow inherits Window {
                     spacing: Theme.space-2;
                     QIconButton {
                         y: (parent.height - self.height) / 2;
-                        icon-text: "↶";
+                        has-icon: true;
+                        icon: @image-url("../../../assets/icons/ui/undo.svg");
                         enabled: root.can-undo;
                         clicked => { root.undo(); }
                     }
                     QIconButton {
                         y: (parent.height - self.height) / 2;
-                        icon-text: "↷";
+                        has-icon: true;
+                        icon: @image-url("../../../assets/icons/ui/redo.svg");
                         enabled: root.can-redo;
                         clicked => { root.redo(); }
                     }
                     QButton {
                         y: (parent.height - self.height) / 2;
                         label: "Preview";
+                        has-icon: true;
+                        icon: @image-url("../../../assets/icons/ui/play.svg");
                         clicked => { root.start-preview(); }
                     }
                     QButton {
                         y: (parent.height - self.height) / 2;
                         label: "Settings";
+                        has-icon: true;
+                        icon: @image-url("../../../assets/icons/ui/settings.svg");
                         clicked => { root.show-settings-modal = true; }
                     }
                     QButton {
@@ -296,7 +302,9 @@ export component StudioWindow inherits Window {
                     }
                     QButton {
                         y: (parent.height - self.height) / 2;
-                        label: "Export .quizx";
+                        label: "Export";
+                        has-icon: true;
+                        icon: @image-url("../../../assets/icons/ui/download.svg");
                         clicked => { root.export-quizx(); }
                     }
                 }
@@ -306,14 +314,18 @@ export component StudioWindow inherits Window {
                     ghost: true;
                     clicked => { root.show-command-palette = true; }
                 }
-                QButton {
+                QIconButton {
                     y: (parent.height - self.height) / 2;
-                    label: Theme.dark-mode ? "Light" : "Dark";
+                    has-icon: true;
+                    icon: Theme.dark-mode
+                        ? @image-url("../../../assets/icons/ui/sun.svg")
+                        : @image-url("../../../assets/icons/ui/moon.svg");
                     clicked => { Theme.dark-mode = !Theme.dark-mode; }
                 }
-                QButton {
+                QIconButton {
                     y: (parent.height - self.height) / 2;
-                    label: "About";
+                    has-icon: true;
+                    icon: @image-url("../../../assets/icons/ui/info.svg");
                     clicked => { root.show-about = true; }
                 }
             }
@@ -324,7 +336,7 @@ export component StudioWindow inherits Window {
 
             // Left Navigation Sidebar
             Rectangle {
-                width: 210px;
+                width: 224px;
                 background: Theme.surface;
                 border-width: 1px;
                 border-color: Theme.border;
@@ -332,50 +344,60 @@ export component StudioWindow inherits Window {
                 VerticalLayout {
                     padding: Theme.space-3;
                     spacing: Theme.space-1;
+                    alignment: start;
+
                     Text {
-                        text: "WORKSPACE";
+                        text: "  WORKSPACE";
                         color: Theme.text-muted;
                         font-size: Theme.font-xs;
                         font-weight: 700;
+                        height: 24px;
+                        vertical-alignment: center;
                     }
-                    Rectangle { height: Theme.space-1; }
                     QNavItem {
-                        icon-text: "◈";
+                        has-icon: true;
+                        icon: @image-url("../../../assets/icons/ui/dashboard.svg");
                         label: "Dashboard";
                         active: root.active-nav == "dashboard";
                         clicked => { root.active-nav = "dashboard"; }
                     }
                     QNavItem {
-                        icon-text: "▤";
+                        has-icon: true;
+                        icon: @image-url("../../../assets/icons/ui/library.svg");
                         label: "Quiz Library";
                         active: root.active-nav == "library";
                         clicked => { root.active-nav = "library"; }
                     }
                     QNavItem {
-                        icon-text: "✎";
+                        has-icon: true;
+                        icon: @image-url("../../../assets/icons/ui/editor.svg");
                         label: "Quiz Editor";
                         active: root.active-nav == "editor";
                         clicked => { root.active-nav = "editor"; }
                     }
+
+                    Rectangle { height: Theme.space-3; }
+                    Text {
+                        text: "  ASSETS";
+                        color: Theme.text-muted;
+                        font-size: Theme.font-xs;
+                        font-weight: 700;
+                        height: 24px;
+                        vertical-alignment: center;
+                    }
                     QNavItem {
-                        icon-text: "◫";
+                        has-icon: true;
+                        icon: @image-url("../../../assets/icons/ui/templates.svg");
                         label: "Templates";
                         active: root.active-nav == "templates";
                         clicked => { root.active-nav = "templates"; }
                     }
                     QNavItem {
-                        icon-text: "▣";
+                        has-icon: true;
+                        icon: @image-url("../../../assets/icons/ui/media.svg");
                         label: "Media Library";
                         active: root.active-nav == "media";
                         clicked => { root.active-nav = "media"; }
-                    }
-
-                    Rectangle { vertical-stretch: 1; }
-                    QDivider { }
-                    Rectangle { height: Theme.space-2; }
-                    QButton {
-                        label: "Import .quizx";
-                        clicked => { root.import-quizx(); }
                     }
                 }
             }
@@ -387,24 +409,103 @@ export component StudioWindow inherits Window {
 
                 // ── DASHBOARD ──
                 if root.active-nav == "dashboard" : VerticalLayout {
-                    padding: Theme.space-6;
-                    spacing: Theme.space-5;
+                    padding: Theme.space-8;
+                    spacing: Theme.space-6;
                     alignment: start;
 
-                    Text {
-                        text: "Welcome to Quizora Studio";
-                        color: Theme.text-primary;
-                        font-size: Theme.font-xl;
-                        font-weight: 700;
+                    // Header row
+                    VerticalLayout {
+                        spacing: Theme.space-1;
+                        Text {
+                            text: "Welcome to Quizora Studio";
+                            color: Theme.text-primary;
+                            font-size: Theme.font-xl;
+                            font-weight: 700;
+                        }
+                        Text {
+                            text: "Create, edit, and organize offline classroom quizzes.";
+                            color: Theme.text-secondary;
+                            font-size: Theme.font-base;
+                        }
                     }
 
+                    // Workspace Overview Metrics (real SQLite counts)
+                    HorizontalLayout {
+                        spacing: Theme.space-4;
+                        QCard {
+                            horizontal-stretch: 1;
+                            height: 82px;
+                            VerticalLayout {
+                                padding: Theme.space-4;
+                                alignment: center;
+                                spacing: 4px;
+                                Text {
+                                    text: "Quizzes";
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-xs;
+                                    font-weight: 600;
+                                }
+                                Text {
+                                    text: root.library-quizzes.length;
+                                    color: Theme.text-primary;
+                                    font-size: Theme.font-xl;
+                                    font-weight: 700;
+                                }
+                            }
+                        }
+                        QCard {
+                            horizontal-stretch: 1;
+                            height: 82px;
+                            VerticalLayout {
+                                padding: Theme.space-4;
+                                alignment: center;
+                                spacing: 4px;
+                                Text {
+                                    text: "Templates";
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-xs;
+                                    font-weight: 600;
+                                }
+                                Text {
+                                    text: root.templates.length;
+                                    color: Theme.text-primary;
+                                    font-size: Theme.font-xl;
+                                    font-weight: 700;
+                                }
+                            }
+                        }
+                        QCard {
+                            horizontal-stretch: 1;
+                            height: 82px;
+                            VerticalLayout {
+                                padding: Theme.space-4;
+                                alignment: center;
+                                spacing: 4px;
+                                Text {
+                                    text: "Media Assets";
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-xs;
+                                    font-weight: 600;
+                                }
+                                Text {
+                                    text: root.media-assets.length;
+                                    color: Theme.text-primary;
+                                    font-size: Theme.font-xl;
+                                    font-weight: 700;
+                                }
+                            }
+                        }
+                    }
+
+                    // Create Quiz Compact Card
                     QCard {
-                        height: 110px;
+                        height: 108px;
                         VerticalLayout {
                             padding: Theme.space-4;
                             spacing: Theme.space-3;
+                            alignment: center;
                             Text {
-                                text: "Create a New Quiz";
+                                text: "Start a New Quiz";
                                 color: Theme.text-primary;
                                 font-size: Theme.font-md;
                                 font-weight: 600;
@@ -422,6 +523,8 @@ export component StudioWindow inherits Window {
                                 }
                                 QButton {
                                     label: "Create Quiz";
+                                    has-icon: true;
+                                    icon: @image-url("../../../assets/icons/ui/plus.svg");
                                     primary: true;
                                     clicked => {
                                         root.create-quiz(root.new-quiz-title);
@@ -430,34 +533,165 @@ export component StudioWindow inherits Window {
                                 }
                                 QButton {
                                     label: "Import .quizx";
+                                    has-icon: true;
+                                    icon: @image-url("../../../assets/icons/ui/upload.svg");
                                     clicked => { root.import-quizx(); }
                                 }
                             }
                         }
                     }
 
-                    Text {
-                        text: "Recent Quizzes (" + root.library-quizzes.length + ")";
-                        color: Theme.text-secondary;
-                        font-size: Theme.font-md;
-                        font-weight: 600;
+                    // Recent Quizzes Header
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text {
+                            text: "Recent Quizzes";
+                            color: Theme.text-primary;
+                            font-size: Theme.font-md;
+                            font-weight: 600;
+                        }
+                        if root.library-quizzes.length > 0 : QBadge {
+                            label: root.library-quizzes.length + (root.library-quizzes.length == 1 ? " quiz" : " quizzes");
+                        }
                     }
 
                     if root.library-quizzes.length == 0 : QEmptyState {
+                        has-icon: true;
+                        icon: @image-url("../../../assets/icons/ui/library.svg");
                         title: "No quizzes yet";
                         subtitle: "Create your first quiz above or import an existing .quizx package.";
                     }
 
-                    ScrollView {
+                    if root.library-quizzes.length > 0 : ScrollView {
                         vertical-stretch: 1;
                         VerticalLayout {
                             spacing: Theme.space-2;
                             alignment: start;
                             for item in root.library-quizzes : QCard {
-                                height: 60px;
+                                height: 68px;
                                 interactive: true;
                                 clicked => { root.open-quiz(item.id); }
 
+                                HorizontalLayout {
+                                    padding-left: Theme.space-4;
+                                    padding-right: Theme.space-4;
+                                    alignment: space-between;
+
+                                    HorizontalLayout {
+                                        spacing: Theme.space-3;
+                                        Rectangle {
+                                            width: 36px;
+                                            height: 36px;
+                                            y: (parent.height - self.height) / 2;
+                                            border-radius: Theme.radius-md;
+                                            background: Theme.elevated;
+                                            border-width: 1px;
+                                            border-color: Theme.border;
+                                            Image {
+                                                source: @image-url("../../../assets/icons/ui/file.svg");
+                                                width: 16px;
+                                                height: 16px;
+                                                colorize: Theme.secondary-accent;
+                                            }
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            spacing: 2px;
+                                            Text {
+                                                text: item.title;
+                                                color: Theme.text-primary;
+                                                font-size: Theme.font-base;
+                                                font-weight: 600;
+                                            }
+                                            Text {
+                                                text: item.question-count + (item.question-count == 1 ? " question" : " questions") + (item.category != "" ? "  •  " + item.category : "");
+                                                color: Theme.text-muted;
+                                                font-size: Theme.font-xs;
+                                            }
+                                        }
+                                    }
+
+                                    HorizontalLayout {
+                                        spacing: Theme.space-2;
+                                        QBadge {
+                                            y: (parent.height - self.height) / 2;
+                                            label: item.status;
+                                            badge-color: item.status == "Ready" ? Theme.success : Theme.text-secondary;
+                                        }
+                                        QButton {
+                                            y: (parent.height - self.height) / 2;
+                                            label: "Open";
+                                            primary: true;
+                                            clicked => { root.open-quiz(item.id); }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── QUIZ LIBRARY ──
+                if root.active-nav == "library" : VerticalLayout {
+                    padding: Theme.space-8;
+                    spacing: Theme.space-5;
+                    alignment: start;
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        VerticalLayout {
+                            spacing: 2px;
+                            Text {
+                                text: "Quiz Library";
+                                color: Theme.text-primary;
+                                font-size: Theme.font-xl;
+                                font-weight: 700;
+                            }
+                            Text {
+                                text: "Search, organize, favorite, archive, or edit your quizzes.";
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-base;
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: Theme.space-3;
+                            QToggle {
+                                y: (parent.height - self.height) / 2;
+                                checked <=> root.library-show-archived;
+                                label: "Show Archived";
+                                toggled(v) => { root.search-library(root.library-search, v); }
+                            }
+                            QSearchInput {
+                                y: (parent.height - self.height) / 2;
+                                width: 250px;
+                                query <=> root.library-search;
+                                placeholder: "Filter quizzes...";
+                                changed(q) => { root.search-library(q, root.library-show-archived); }
+                            }
+                            QButton {
+                                y: (parent.height - self.height) / 2;
+                                label: "Import";
+                                has-icon: true;
+                                icon: @image-url("../../../assets/icons/ui/upload.svg");
+                                clicked => { root.import-quizx(); }
+                            }
+                        }
+                    }
+
+                    if root.library-quizzes.length == 0 : QEmptyState {
+                        has-icon: true;
+                        icon: @image-url("../../../assets/icons/ui/search.svg");
+                        title: "No Matching Quizzes";
+                        subtitle: "Adjust your search filter or create a new quiz from the Dashboard.";
+                    }
+
+                    if root.library-quizzes.length > 0 : ScrollView {
+                        vertical-stretch: 1;
+                        VerticalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            for item in root.library-quizzes : QCard {
+                                height: 64px;
                                 HorizontalLayout {
                                     padding-left: Theme.space-4;
                                     padding-right: Theme.space-4;
@@ -473,82 +707,7 @@ export component StudioWindow inherits Window {
                                             font-weight: 600;
                                         }
                                         Text {
-                                            text: item.question-count + " questions • " + item.status;
-                                            color: Theme.text-muted;
-                                            font-size: Theme.font-xs;
-                                        }
-                                    }
-
-                                    QButton {
-                                        y: (parent.height - self.height) / 2;
-                                        label: "Open";
-                                        primary: true;
-                                        clicked => { root.open-quiz(item.id); }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // ── QUIZ LIBRARY ──
-                if root.active-nav == "library" : VerticalLayout {
-                    padding: Theme.space-6;
-                    spacing: Theme.space-4;
-                    alignment: start;
-
-                    HorizontalLayout {
-                        alignment: space-between;
-                        Text {
-                            text: "Quiz Library";
-                            color: Theme.text-primary;
-                            font-size: Theme.font-xl;
-                            font-weight: 700;
-                        }
-                        HorizontalLayout {
-                            spacing: Theme.space-3;
-                            QToggle {
-                                y: (parent.height - self.height) / 2;
-                                checked <=> root.library-show-archived;
-                                label: "Show Archived";
-                                toggled(v) => { root.search-library(root.library-search, v); }
-                            }
-                            QSearchInput {
-                                width: 260px;
-                                query <=> root.library-search;
-                                placeholder: "Filter quizzes...";
-                                changed(q) => { root.search-library(q, root.library-show-archived); }
-                            }
-                        }
-                    }
-
-                    if root.library-quizzes.length == 0 : QEmptyState {
-                        title: "No Matching Quizzes";
-                        subtitle: "Adjust your search filter or create a new quiz.";
-                    }
-
-                    ScrollView {
-                        vertical-stretch: 1;
-                        VerticalLayout {
-                            spacing: Theme.space-2;
-                            alignment: start;
-                            for item in root.library-quizzes : QCard {
-                                height: 58px;
-                                HorizontalLayout {
-                                    padding-left: Theme.space-4;
-                                    padding-right: Theme.space-4;
-                                    alignment: space-between;
-
-                                    VerticalLayout {
-                                        alignment: center;
-                                        Text {
-                                            text: item.title;
-                                            color: Theme.text-primary;
-                                            font-size: Theme.font-base;
-                                            font-weight: 600;
-                                        }
-                                        Text {
-                                            text: item.question-count + " questions • " + item.status;
+                                            text: item.question-count + (item.question-count == 1 ? " question" : " questions") + "  •  " + item.status;
                                             color: Theme.text-muted;
                                             font-size: Theme.font-xs;
                                         }
@@ -556,9 +715,11 @@ export component StudioWindow inherits Window {
 
                                     HorizontalLayout {
                                         spacing: Theme.space-2;
-                                        QButton {
+                                        QIconButton {
                                             y: (parent.height - self.height) / 2;
-                                            label: item.is-favorite ? "★" : "☆";
+                                            has-icon: true;
+                                            active: item.is-favorite;
+                                            icon: @image-url("../../../assets/icons/ui/star.svg");
                                             clicked => { root.toggle-favorite(item.id, !item.is-favorite); }
                                         }
                                         QButton {
@@ -572,10 +733,10 @@ export component StudioWindow inherits Window {
                                             primary: true;
                                             clicked => { root.open-quiz(item.id); }
                                         }
-                                        QButton {
+                                        QIconButton {
                                             y: (parent.height - self.height) / 2;
-                                            label: "Delete";
-                                            danger: true;
+                                            has-icon: true;
+                                            icon: @image-url("../../../assets/icons/ui/trash.svg");
                                             clicked => { root.confirm-delete-quiz-id = item.id; }
                                         }
                                     }
@@ -588,6 +749,8 @@ export component StudioWindow inherits Window {
                 // ── MULTI-PANEL QUIZ EDITOR ──
                 if root.active-nav == "editor" : Rectangle {
                     if !root.has-active-quiz : QEmptyState {
+                        has-icon: true;
+                        icon: @image-url("../../../assets/icons/ui/editor.svg");
                         title: "No Quiz Selected";
                         subtitle: "Create a new quiz or open one from your Quiz Library to start editing.";
                         action-label: "Go to Dashboard";
@@ -597,7 +760,7 @@ export component StudioWindow inherits Window {
                     if root.has-active-quiz : HorizontalLayout {
                         // LEFT PANEL: Question Explorer
                         Rectangle {
-                            width: 250px;
+                            width: 260px;
                             background: Theme.surface;
                             border-width: 1px;
                             border-color: Theme.border;
@@ -629,7 +792,9 @@ export component StudioWindow inherits Window {
                                 }
 
                                 QButton {
-                                    label: "+ Add Question";
+                                    label: "Add Question";
+                                    has-icon: true;
+                                    icon: @image-url("../../../assets/icons/ui/plus.svg");
                                     primary: true;
                                     clicked => { root.add-question(root.add-question-type-index); }
                                 }
@@ -651,7 +816,7 @@ export component StudioWindow inherits Window {
                                                 spacing: Theme.space-2;
                                                 Text {
                                                     text: (q.index + 1) + ".";
-                                                    color: Theme.accent;
+                                                    color: Theme.secondary-accent;
                                                     font-size: Theme.font-sm;
                                                     font-weight: 700;
                                                     vertical-alignment: center;
@@ -679,12 +844,12 @@ export component StudioWindow inherits Window {
                                     spacing: Theme.space-1;
                                     QButton {
                                         horizontal-stretch: 1;
-                                        label: "↑";
+                                        label: "Up";
                                         clicked => { root.move-question-up(root.selected-question-index); }
                                     }
                                     QButton {
                                         horizontal-stretch: 1;
-                                        label: "↓";
+                                        label: "Down";
                                         clicked => { root.move-question-down(root.selected-question-index); }
                                     }
                                     QButton {
@@ -692,10 +857,9 @@ export component StudioWindow inherits Window {
                                         label: "Dup";
                                         clicked => { root.duplicate-question(root.selected-question-index); }
                                     }
-                                    QButton {
-                                        horizontal-stretch: 1;
-                                        label: "Del";
-                                        danger: true;
+                                    QIconButton {
+                                        has-icon: true;
+                                        icon: @image-url("../../../assets/icons/ui/trash.svg");
                                         clicked => { root.delete-question(root.selected-question-index); }
                                     }
                                 }
@@ -723,10 +887,11 @@ export component StudioWindow inherits Window {
                                     QBadge {
                                         y: (parent.height - self.height) / 2;
                                         label: root.q-kind-label;
+                                        badge-color: Theme.secondary-accent;
                                     }
                                     QButton {
                                         y: (parent.height - self.height) / 2;
-                                        label: "Save as Template";
+                                        label: "Save Template";
                                         clicked => { root.save-as-template(); }
                                     }
                                 }
@@ -747,11 +912,13 @@ export component StudioWindow inherits Window {
                                             HorizontalLayout {
                                                 spacing: Theme.space-2;
                                                 if root.q-attached-media != "" : QBadge {
-                                                    label: "Media: " + root.q-attached-media;
+                                                    label: root.q-attached-media;
                                                     badge-color: Theme.secondary-accent;
                                                 }
                                                 QButton {
                                                     label: "Attach Media";
+                                                    has-icon: true;
+                                                    icon: @image-url("../../../assets/icons/ui/media.svg");
                                                     clicked => { root.attach-media-to-question(); }
                                                 }
                                                 if root.q-attached-media != "" : QButton {
@@ -774,7 +941,6 @@ export component StudioWindow inherits Window {
                                         padding: Theme.space-4;
                                         spacing: Theme.space-3;
 
-                                        // Choice-based (MC, MS, Poll, ImageQuestion)
                                         if root.q-kind-key == "multiple_choice" || root.q-kind-key == "image_question" || root.q-kind-key == "multiple_select" || root.q-kind-key == "poll" : VerticalLayout {
                                             spacing: Theme.space-2;
                                             HorizontalLayout {
@@ -786,16 +952,18 @@ export component StudioWindow inherits Window {
                                                     font-weight: 600;
                                                 }
                                                 QButton {
-                                                    label: "+ Add Option";
+                                                    label: "Add Option";
+                                                    has-icon: true;
+                                                    icon: @image-url("../../../assets/icons/ui/plus.svg");
                                                     clicked => { root.add-option(); }
                                                 }
                                             }
                                             for opt in root.q-options : HorizontalLayout {
                                                 spacing: Theme.space-2;
                                                 if root.q-kind-key != "poll" : QButton {
-                                                    width: 82px;
-                                                    label: opt.is-correct ? "✓ Correct" : "Mark";
-                                                    primary: opt.is-correct;
+                                                    width: 88px;
+                                                    label: opt.is-correct ? "Correct" : "Mark";
+                                                    accent-style: opt.is-correct;
                                                     clicked => { root.toggle-option-correct(opt.index); }
                                                 }
                                                 QTextField {
@@ -803,15 +971,14 @@ export component StudioWindow inherits Window {
                                                     text: opt.text;
                                                     edited(val) => { root.update-option-text(opt.index, val); }
                                                 }
-                                                QButton {
-                                                    label: "×";
-                                                    danger: true;
+                                                QIconButton {
+                                                    has-icon: true;
+                                                    icon: @image-url("../../../assets/icons/ui/close.svg");
                                                     clicked => { root.remove-option(opt.index); }
                                                 }
                                             }
                                         }
 
-                                        // True / False
                                         if root.q-kind-key == "true_false" : HorizontalLayout {
                                             spacing: Theme.space-3;
                                             Text {
@@ -822,17 +989,16 @@ export component StudioWindow inherits Window {
                                             }
                                             QButton {
                                                 label: "True";
-                                                primary: root.q-tf-is-true;
+                                                accent-style: root.q-tf-is-true;
                                                 clicked => { root.set-tf-answer(true); }
                                             }
                                             QButton {
                                                 label: "False";
-                                                primary: !root.q-tf-is-true;
+                                                accent-style: !root.q-tf-is-true;
                                                 clicked => { root.set-tf-answer(false); }
                                             }
                                         }
 
-                                        // Short Answer / Fill in the Blank
                                         if root.q-kind-key == "short_answer" || root.q-kind-key == "fill_in_the_blank" : VerticalLayout {
                                             spacing: Theme.space-2;
                                             Text {
@@ -853,7 +1019,6 @@ export component StudioWindow inherits Window {
                                             }
                                         }
 
-                                        // Matching Pairs
                                         if root.q-kind-key == "matching_pairs" : VerticalLayout {
                                             spacing: Theme.space-2;
                                             HorizontalLayout {
@@ -865,7 +1030,9 @@ export component StudioWindow inherits Window {
                                                     font-weight: 600;
                                                 }
                                                 QButton {
-                                                    label: "+ Add Pair";
+                                                    label: "Add Pair";
+                                                    has-icon: true;
+                                                    icon: @image-url("../../../assets/icons/ui/plus.svg");
                                                     clicked => { root.add-pair(); }
                                                 }
                                             }
@@ -877,7 +1044,7 @@ export component StudioWindow inherits Window {
                                                     edited(l) => { root.update-pair(pair.index, l, pair.right); }
                                                 }
                                                 Text {
-                                                    text: "↔";
+                                                    text: "—";
                                                     color: Theme.text-muted;
                                                     vertical-alignment: center;
                                                 }
@@ -889,7 +1056,6 @@ export component StudioWindow inherits Window {
                                             }
                                         }
 
-                                        // Ordering
                                         if root.q-kind-key == "ordering" : VerticalLayout {
                                             spacing: Theme.space-2;
                                             HorizontalLayout {
@@ -901,7 +1067,9 @@ export component StudioWindow inherits Window {
                                                     font-weight: 600;
                                                 }
                                                 QButton {
-                                                    label: "+ Add Step";
+                                                    label: "Add Step";
+                                                    has-icon: true;
+                                                    icon: @image-url("../../../assets/icons/ui/plus.svg");
                                                     clicked => { root.add-ordering-item(); }
                                                 }
                                             }
@@ -916,7 +1084,6 @@ export component StudioWindow inherits Window {
                                             }
                                         }
 
-                                        // Open-ended
                                         if root.q-kind-key == "open_ended" : VerticalLayout {
                                             spacing: Theme.space-2;
                                             Text {
@@ -948,7 +1115,7 @@ export component StudioWindow inherits Window {
 
                         // RIGHT INSPECTOR PANEL
                         Rectangle {
-                            width: 260px;
+                            width: 264px;
                             background: Theme.surface;
                             border-width: 1px;
                             border-color: Theme.border;
@@ -1009,24 +1176,34 @@ export component StudioWindow inherits Window {
 
                 // ── TEMPLATES ──
                 if root.active-nav == "templates" : VerticalLayout {
-                    padding: Theme.space-6;
-                    spacing: Theme.space-4;
+                    padding: Theme.space-8;
+                    spacing: Theme.space-5;
                     alignment: start;
 
-                    Text {
-                        text: "Quiz Templates";
-                        color: Theme.text-primary;
-                        font-size: Theme.font-xl;
-                        font-weight: 700;
+                    VerticalLayout {
+                        spacing: 2px;
+                        Text {
+                            text: "Templates";
+                            color: Theme.text-primary;
+                            font-size: Theme.font-xl;
+                            font-weight: 700;
+                        }
+                        Text {
+                            text: "Reuse saved quiz structures to create new quizzes faster.";
+                            color: Theme.text-secondary;
+                            font-size: Theme.font-base;
+                        }
                     }
 
                     if root.templates.length == 0 : QEmptyState {
+                        has-icon: true;
+                        icon: @image-url("../../../assets/icons/ui/templates.svg");
                         title: "No Templates Saved";
-                        subtitle: "Open any quiz in the Editor and click 'Save as Template' to reuse its structure.";
+                        subtitle: "Open any quiz in the Editor and click 'Save Template' to reuse its structure.";
                     }
 
                     for tpl in root.templates : QCard {
-                        height: 60px;
+                        height: 64px;
                         HorizontalLayout {
                             padding-left: Theme.space-4;
                             padding-right: Theme.space-4;
@@ -1040,7 +1217,7 @@ export component StudioWindow inherits Window {
                                     font-weight: 600;
                                 }
                                 Text {
-                                    text: tpl.category + " • " + tpl.question-count + " questions";
+                                    text: tpl.category + "  •  " + tpl.question-count + (tpl.question-count == 1 ? " question" : " questions");
                                     color: Theme.text-muted;
                                     font-size: Theme.font-xs;
                                 }
@@ -1057,34 +1234,47 @@ export component StudioWindow inherits Window {
 
                 // ── MEDIA LIBRARY ──
                 if root.active-nav == "media" : VerticalLayout {
-                    padding: Theme.space-6;
-                    spacing: Theme.space-4;
+                    padding: Theme.space-8;
+                    spacing: Theme.space-5;
                     alignment: start;
 
                     HorizontalLayout {
                         alignment: space-between;
-                        Text {
-                            text: "Media Library (" + root.media-assets.length + ")";
-                            color: Theme.text-primary;
-                            font-size: Theme.font-xl;
-                            font-weight: 700;
+                        VerticalLayout {
+                            spacing: 2px;
+                            Text {
+                                text: "Media Library";
+                                color: Theme.text-primary;
+                                font-size: Theme.font-xl;
+                                font-weight: 700;
+                            }
+                            Text {
+                                text: "Images, audio, and video embedded into your local .quizx packages.";
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-base;
+                            }
                         }
                         QButton {
-                            label: "Import Media Asset";
+                            y: (parent.height - self.height) / 2;
+                            label: "Import Media";
+                            has-icon: true;
+                            icon: @image-url("../../../assets/icons/ui/upload.svg");
                             primary: true;
                             clicked => { root.import-media(); }
                         }
                     }
 
                     if root.media-assets.length == 0 : QEmptyState {
-                        title: "Local Media Vault";
-                        subtitle: "Import images (PNG, JPG, WebP, GIF), audio (MP3, WAV, OGG), or video (MP4, WebM) into your quiz packages.";
+                        has-icon: true;
+                        icon: @image-url("../../../assets/icons/ui/media.svg");
+                        title: "Your Media Library is Empty";
+                        subtitle: "Import images (PNG, JPG, WebP, GIF), audio (MP3, WAV, OGG), or video (MP4, WebM).";
                         action-label: "Import Media";
                         action-clicked => { root.import-media(); }
                     }
 
                     for asset in root.media-assets : QCard {
-                        height: 56px;
+                        height: 60px;
                         HorizontalLayout {
                             padding-left: Theme.space-4;
                             padding-right: Theme.space-4;
@@ -1098,15 +1288,15 @@ export component StudioWindow inherits Window {
                                     font-weight: 600;
                                 }
                                 Text {
-                                    text: asset.media-type + " • " + asset.size-label;
+                                    text: asset.media-type + "  •  " + asset.size-label;
                                     color: Theme.text-muted;
                                     font-size: Theme.font-xs;
                                 }
                             }
-                            QButton {
+                            QIconButton {
                                 y: (parent.height - self.height) / 2;
-                                label: "Delete";
-                                danger: true;
+                                has-icon: true;
+                                icon: @image-url("../../../assets/icons/ui/trash.svg");
                                 clicked => { root.confirm-delete-media-id = asset.id; }
                             }
                         }
@@ -1124,7 +1314,7 @@ export component StudioWindow inherits Window {
         TouchArea { clicked => { root.show-settings-modal = false; } }
         Rectangle {
             width: 480px;
-            height: 460px;
+            height: 468px;
             background: Theme.surface;
             border-width: 1px;
             border-color: Theme.border;
@@ -1172,8 +1362,8 @@ export component StudioWindow inherits Window {
         background: Theme.scrim;
         TouchArea { }
         Rectangle {
-            width: 760px;
-            height: 520px;
+            width: 780px;
+            height: 540px;
             background: Theme.surface;
             border-width: 1px;
             border-color: Theme.border;
@@ -1236,6 +1426,8 @@ export component StudioWindow inherits Window {
                 }
 
                 if root.preview-finished : QEmptyState {
+                    has-icon: true;
+                    icon: @image-url("../../../assets/icons/ui/play.svg");
                     title: "Preview Complete!";
                     subtitle: "Final Preview Score: " + root.preview-score + " pts";
                     action-label: "Close Preview";

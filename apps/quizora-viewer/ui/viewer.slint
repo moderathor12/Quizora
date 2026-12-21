@@ -2,6 +2,7 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../../../crates/quizora-design-system/ui/tokens.slint";
 import {
     QButton,
+    QIconButton,
     QBadge,
     QCard,
     QDivider,
@@ -20,6 +21,7 @@ import {
 
 export struct RecentFileItem {
     title: string,
+    subtitle: string,
     path: string,
 }
 
@@ -46,8 +48,8 @@ export struct LeaderboardEntry {
 export component ViewerWindow inherits Window {
     title: "Quizora Viewer";
     preferred-width: 1280px;
-    preferred-height: 720px;
-    min-width: 800px;
+    preferred-height: 760px;
+    min-width: 860px;
     min-height: 600px;
     background: Theme.bg;
 
@@ -146,9 +148,10 @@ export component ViewerWindow inherits Window {
         }
 
     VerticalLayout {
+        // Hide toolbar clutter only if user wants pure stage? Keep minimal bar for exit/fullscreen control.
         QToolbar {
             HorizontalLayout {
-                spacing: Theme.space-2;
+                spacing: Theme.space-3;
                 alignment: start;
                 QLogoMark { y: (parent.height - self.height) / 2; }
                 Text {
@@ -177,103 +180,205 @@ export component ViewerWindow inherits Window {
                 QButton {
                     y: (parent.height - self.height) / 2;
                     label: root.is-fullscreen ? "Exit Fullscreen" : "Fullscreen";
+                    has-icon: true;
+                    icon: @image-url("../../../assets/icons/ui/fullscreen.svg");
                     clicked => { root.toggle-fullscreen(); }
                 }
-                QButton {
+                QIconButton {
                     y: (parent.height - self.height) / 2;
-                    label: Theme.dark-mode ? "Light" : "Dark";
+                    has-icon: true;
+                    icon: Theme.dark-mode
+                        ? @image-url("../../../assets/icons/ui/sun.svg")
+                        : @image-url("../../../assets/icons/ui/moon.svg");
                     clicked => { Theme.dark-mode = !Theme.dark-mode; }
                 }
-                QButton {
+                QIconButton {
                     y: (parent.height - self.height) / 2;
-                    label: "About";
+                    has-icon: true;
+                    icon: @image-url("../../../assets/icons/ui/info.svg");
                     clicked => { root.show-about = true; }
                 }
             }
         }
 
-        // ── 1. HOME SCREEN ──
+        // ── 1. WELCOME SCREEN ──
         if root.screen == "home" : HorizontalLayout {
             vertical-stretch: 1;
-            padding: Theme.space-6;
-            spacing: Theme.space-6;
+            padding: Theme.space-8;
+            spacing: Theme.space-8;
 
-            // Left: Open Package
+            // Left: Focused Presentation Welcome Hero
             Rectangle {
                 horizontal-stretch: 1;
                 QCard {
                     width: 100%;
                     height: 100%;
                     VerticalLayout {
-                        padding: Theme.space-6;
+                        padding: Theme.space-10;
                         alignment: center;
-                        spacing: Theme.space-4;
+                        spacing: Theme.space-5;
 
-                        Text {
-                            text: "Classroom Quiz Presentation";
-                            color: Theme.text-primary;
-                            font-size: Theme.font-xl;
-                            font-weight: 700;
-                            horizontal-alignment: center;
-                        }
-                        Text {
-                            text: "Open a .quizx package to run offline with deterministic scoring, countdown timers, and projector-ready 16:9 presentation.";
-                            color: Theme.text-secondary;
-                            font-size: Theme.font-base;
-                            horizontal-alignment: center;
-                            wrap: word-wrap;
-                        }
                         HorizontalLayout {
                             alignment: center;
+                            Rectangle {
+                                width: 56px;
+                                height: 56px;
+                                border-radius: Theme.radius-xl;
+                                background: Theme.accent-subtle;
+                                border-width: 1px;
+                                border-color: Theme.border;
+                                Image {
+                                    source: @image-url("../../../assets/icons/ui/play.svg");
+                                    width: 24px;
+                                    height: 24px;
+                                    colorize: Theme.secondary-accent;
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-2;
+                            alignment: center;
+                            Text {
+                                text: "Ready to present?";
+                                color: Theme.text-primary;
+                                font-size: Theme.font-display;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                            }
+                            Text {
+                                text: "Open a quiz and start your classroom presentation.";
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-md;
+                                horizontal-alignment: center;
+                                wrap: word-wrap;
+                            }
+                        }
+
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: Theme.space-3;
                             QButton {
-                                label: "Open .quizx File";
+                                height: 42px;
+                                label: "Open Quiz File";
+                                has-icon: true;
+                                icon: @image-url("../../../assets/icons/ui/upload.svg");
                                 primary: true;
                                 clicked => { root.open-file-dialog(); }
                             }
+                            if root.recent-files.length > 0 : QButton {
+                                height: 42px;
+                                label: "Browse Recent Quizzes";
+                                clicked => { root.open-recent-file(root.recent-files[0].path); }
+                            }
+                        }
+
+                        Text {
+                            text: "100% offline  •  Projector-ready 16:9  •  Supports .quizx packages";
+                            color: Theme.text-muted;
+                            font-size: Theme.font-xs;
+                            horizontal-alignment: center;
                         }
                     }
                 }
             }
 
-            // Right: Recent Files & Recent Sessions
+            // Right: Compact Recent Quizzes & Sessions Column (alignment: start!)
             Rectangle {
-                width: 380px;
+                width: 360px;
                 VerticalLayout {
-                    spacing: Theme.space-4;
+                    spacing: Theme.space-6;
+                    alignment: start;
 
-                    Text {
-                        text: "Recent .quizx Files";
-                        color: Theme.text-secondary;
-                        font-size: Theme.font-md;
-                        font-weight: 600;
-                    }
-                    if root.recent-files.length == 0 : Text {
-                        text: "No recent files opened yet.";
-                        color: Theme.text-muted;
-                        font-size: Theme.font-sm;
-                    }
-                    for rf in root.recent-files : QCard {
-                        height: 52px;
-                        interactive: true;
-                        clicked => { root.open-recent-file(rf.path); }
+                    // Recent Quizzes Section
+                    VerticalLayout {
+                        spacing: Theme.space-3;
+                        alignment: start;
                         HorizontalLayout {
-                            padding-left: Theme.space-3;
-                            padding-right: Theme.space-3;
                             alignment: space-between;
+                            Text {
+                                text: "Recent Quizzes";
+                                color: Theme.text-primary;
+                                font-size: Theme.font-md;
+                                font-weight: 600;
+                            }
+                            if root.recent-files.length > 0 : QBadge {
+                                label: root.recent-files.length;
+                            }
+                        }
+
+                        if root.recent-files.length == 0 : QCard {
+                            height: 88px;
                             VerticalLayout {
                                 alignment: center;
+                                spacing: 4px;
+                                padding: Theme.space-4;
                                 Text {
-                                    text: rf.title;
-                                    color: Theme.text-primary;
+                                    text: "No recent quizzes";
+                                    color: Theme.text-secondary;
                                     font-size: Theme.font-base;
                                     font-weight: 600;
-                                    overflow: elide;
+                                    horizontal-alignment: center;
                                 }
                                 Text {
-                                    text: rf.path;
+                                    text: "Opened .quizx files will appear here.";
                                     color: Theme.text-muted;
                                     font-size: Theme.font-xs;
-                                    overflow: elide;
+                                    horizontal-alignment: center;
+                                }
+                            }
+                        }
+
+                        for rf in root.recent-files : QCard {
+                            height: 60px;
+                            interactive: true;
+                            clicked => { root.open-recent-file(rf.path); }
+                            HorizontalLayout {
+                                padding-left: Theme.space-3;
+                                padding-right: Theme.space-3;
+                                spacing: Theme.space-3;
+                                alignment: space-between;
+
+                                HorizontalLayout {
+                                    spacing: Theme.space-3;
+                                    Rectangle {
+                                        width: 34px;
+                                        height: 34px;
+                                        y: (parent.height - self.height) / 2;
+                                        border-radius: Theme.radius-md;
+                                        background: Theme.elevated;
+                                        border-width: 1px;
+                                        border-color: Theme.border;
+                                        Image {
+                                            source: @image-url("../../../assets/icons/ui/file.svg");
+                                            width: 15px;
+                                            height: 15px;
+                                            colorize: Theme.secondary-accent;
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        spacing: 2px;
+                                        Text {
+                                            text: rf.title;
+                                            color: Theme.text-primary;
+                                            font-size: Theme.font-base;
+                                            font-weight: 600;
+                                            overflow: elide;
+                                        }
+                                        Text {
+                                            text: rf.subtitle;
+                                            color: Theme.text-muted;
+                                            font-size: Theme.font-xs;
+                                            overflow: elide;
+                                        }
+                                    }
+                                }
+
+                                QButton {
+                                    y: (parent.height - self.height) / 2;
+                                    label: "Open";
+                                    clicked => { root.open-recent-file(rf.path); }
                                 }
                             }
                         }
@@ -281,33 +386,74 @@ export component ViewerWindow inherits Window {
 
                     QDivider { }
 
-                    Text {
-                        text: "Recent Sessions";
-                        color: Theme.text-secondary;
-                        font-size: Theme.font-md;
-                        font-weight: 600;
-                    }
-                    if root.recent-sessions.length == 0 : Text {
-                        text: "No completed sessions yet.";
-                        color: Theme.text-muted;
-                        font-size: Theme.font-sm;
-                    }
-                    for sess in root.recent-sessions : QCard {
-                        height: 46px;
-                        HorizontalLayout {
-                            padding-left: Theme.space-3;
-                            padding-right: Theme.space-3;
-                            alignment: space-between;
-                            Text {
-                                text: sess.quiz-title;
-                                color: Theme.text-primary;
-                                font-size: Theme.font-sm;
-                                vertical-alignment: center;
+                    // Recent Sessions Section
+                    VerticalLayout {
+                        spacing: Theme.space-3;
+                        alignment: start;
+                        Text {
+                            text: "Recent Sessions";
+                            color: Theme.text-primary;
+                            font-size: Theme.font-md;
+                            font-weight: 600;
+                        }
+
+                        if root.recent-sessions.length == 0 : QCard {
+                            height: 112px;
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 6px;
+                                padding: Theme.space-4;
+                                HorizontalLayout {
+                                    alignment: center;
+                                    Image {
+                                        source: @image-url("../../../assets/icons/ui/history.svg");
+                                        width: 18px;
+                                        height: 18px;
+                                        colorize: Theme.text-muted;
+                                    }
+                                }
+                                Text {
+                                    text: "No presentations yet";
+                                    color: Theme.text-secondary;
+                                    font-size: Theme.font-base;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                }
+                                Text {
+                                    text: "Your completed quiz sessions will appear here.";
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-xs;
+                                    horizontal-alignment: center;
+                                    wrap: word-wrap;
+                                }
                             }
-                            QBadge {
-                                y: (parent.height - self.height) / 2;
-                                label: sess.score + " pts";
-                                badge-color: Theme.secondary-accent;
+                        }
+
+                        for sess in root.recent-sessions : QCard {
+                            height: 52px;
+                            HorizontalLayout {
+                                padding-left: Theme.space-3;
+                                padding-right: Theme.space-3;
+                                alignment: space-between;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Text {
+                                        text: sess.quiz-title;
+                                        color: Theme.text-primary;
+                                        font-size: Theme.font-sm;
+                                        font-weight: 600;
+                                    }
+                                    Text {
+                                        text: sess.mode;
+                                        color: Theme.text-muted;
+                                        font-size: Theme.font-xs;
+                                    }
+                                }
+                                QBadge {
+                                    y: (parent.height - self.height) / 2;
+                                    label: sess.score + " pts";
+                                    badge-color: Theme.secondary-accent;
+                                }
                             }
                         }
                     }
@@ -320,7 +466,7 @@ export component ViewerWindow inherits Window {
             vertical-stretch: 1;
             QCard {
                 width: 620px;
-                height: 440px;
+                height: 452px;
                 VerticalLayout {
                     padding: Theme.space-6;
                     spacing: Theme.space-4;
@@ -339,7 +485,7 @@ export component ViewerWindow inherits Window {
                     }
                     HorizontalLayout {
                         spacing: Theme.space-2;
-                        QBadge { label: root.info-question-count + " Questions"; }
+                        QBadge { label: root.info-question-count + (root.info-question-count == 1 ? " Question" : " Questions"); }
                         QBadge { label: "Est. " + root.info-duration; badge-color: Theme.secondary-accent; }
                         if root.info-author != "" : QBadge { label: "By " + root.info-author; }
                     }
@@ -378,6 +524,8 @@ export component ViewerWindow inherits Window {
                         }
                         QButton {
                             label: "Start Presentation";
+                            has-icon: true;
+                            icon: @image-url("../../../assets/icons/ui/play.svg");
                             primary: true;
                             clicked => { root.start-quiz(); }
                         }
@@ -386,13 +534,12 @@ export component ViewerWindow inherits Window {
             }
         }
 
-        // ── 3. PRESENTATION ENGINE (16:9 STAGE) ──
+        // ── 3. PRESENTATION ENGINE (16:9 PROJECTOR STAGE) ──
         if root.screen == "play" : VerticalLayout {
             vertical-stretch: 1;
-            padding: Theme.space-6;
+            padding: Theme.space-8;
             spacing: Theme.space-4;
 
-            // Header bar
             HorizontalLayout {
                 alignment: space-between;
                 Text {
@@ -412,22 +559,20 @@ export component ViewerWindow inherits Window {
                 progress: root.play-progress-ratio;
             }
 
-            // Question Stage Card
             QCard {
                 vertical-stretch: 1;
                 VerticalLayout {
-                    padding: Theme.space-6;
+                    padding: Theme.space-8;
                     spacing: Theme.space-5;
 
                     Text {
                         text: root.play-question-text;
                         color: Theme.text-primary;
-                        font-size: 24px;
+                        font-size: 26px;
                         font-weight: 700;
                         wrap: word-wrap;
                     }
 
-                    // Choice options (MC, TF, MS, Poll, ImageQuestion)
                     if root.play-question-kind == "multiple_choice"
                         || root.play-question-kind == "image_question"
                         || root.play-question-kind == "true_false"
@@ -457,7 +602,6 @@ export component ViewerWindow inherits Window {
                         }
                     }
 
-                    // Text-input questions (Short Answer, Fill in the Blank, Open-ended)
                     if root.play-question-kind == "short_answer"
                         || root.play-question-kind == "fill_in_the_blank"
                         || root.play-question-kind == "open_ended" : VerticalLayout {
@@ -478,11 +622,10 @@ export component ViewerWindow inherits Window {
                         }
                     }
 
-                    // Matching / Ordering classroom prompt
                     if root.play-question-kind == "matching_pairs" || root.play-question-kind == "ordering" : VerticalLayout {
                         spacing: Theme.space-3;
                         for opt in root.play-options : QCard {
-                            height: 44px;
+                            height: 48px;
                             HorizontalLayout {
                                 padding-left: Theme.space-4;
                                 padding-right: Theme.space-4;
@@ -506,7 +649,6 @@ export component ViewerWindow inherits Window {
 
                     Rectangle { vertical-stretch: 1; }
 
-                    // Reveal Feedback
                     if root.play-revealed : QCard {
                         VerticalLayout {
                             padding: Theme.space-4;
@@ -541,11 +683,11 @@ export component ViewerWindow inherits Window {
         // ── 4. RESULTS & LEADERBOARD ──
         if root.screen == "results" : VerticalLayout {
             vertical-stretch: 1;
-            padding: Theme.space-6;
+            padding: Theme.space-8;
             spacing: Theme.space-5;
 
             Text {
-                text: "Quiz Results";
+                text: "Presentation Results";
                 color: Theme.text-primary;
                 font-size: Theme.font-xl;
                 font-weight: 700;
@@ -559,7 +701,7 @@ export component ViewerWindow inherits Window {
                     VerticalLayout {
                         alignment: center;
                         Text { text: "Final Score"; color: Theme.text-muted; font-size: Theme.font-xs; horizontal-alignment: center; }
-                        Text { text: root.result-score + " pts"; color: Theme.accent; font-size: Theme.font-xl; font-weight: 700; horizontal-alignment: center; }
+                        Text { text: root.result-score + " pts"; color: Theme.text-primary; font-size: Theme.font-xl; font-weight: 700; horizontal-alignment: center; }
                     }
                 }
                 QCard {
@@ -604,7 +746,7 @@ export component ViewerWindow inherits Window {
                     spacing: Theme.space-2;
                     alignment: start;
                     for row in root.leaderboard : QCard {
-                        height: 48px;
+                        height: 50px;
                         HorizontalLayout {
                             padding-left: Theme.space-4;
                             padding-right: Theme.space-4;
@@ -619,6 +761,7 @@ export component ViewerWindow inherits Window {
                             QBadge {
                                 y: (parent.height - self.height) / 2;
                                 label: row.score + " pts";
+                                badge-color: Theme.secondary-accent;
                             }
                         }
                     }
@@ -629,7 +772,7 @@ export component ViewerWindow inherits Window {
                 alignment: end;
                 spacing: Theme.space-3;
                 QButton {
-                    label: "Open Another .quizx";
+                    label: "Open Another Quiz";
                     clicked => { root.open-file-dialog(); }
                 }
                 QButton {

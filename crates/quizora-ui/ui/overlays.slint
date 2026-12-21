@@ -152,15 +152,14 @@ export component QToast inherits Rectangle {
             vertical-alignment: center;
         }
         TouchArea {
-            width: 20px;
+            width: 24px;
             mouse-cursor: pointer;
             clicked => { root.dismiss(); }
-            Text {
-                text: "×";
-                color: Theme.text-secondary;
-                font-size: Theme.font-md;
-                horizontal-alignment: center;
-                vertical-alignment: center;
+            Image {
+                source: @image-url("../../../assets/icons/ui/close.svg");
+                width: 14px;
+                height: 14px;
+                colorize: Theme.text-secondary;
             }
         }
     }

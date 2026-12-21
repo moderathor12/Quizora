@@ -1,4 +1,5 @@
-// Antigravity-inspired Quizora 2.0 Design System Tokens (4px grid, Dark & Light themes)
+// Quizora Desktop 2.0 — Unified Design System Tokens (Dark & Light Themes)
+// Aligned with https://moderathor12.github.io/Quizora-website/
 
 export global Theme {
     in-out property <bool> dark-mode: true;
@@ -8,35 +9,47 @@ export global Theme {
     out property <duration> anim-fast: reduced-motion ? 0ms : 120ms;
     out property <duration> anim-normal: reduced-motion ? 0ms : 180ms;
 
-    // Color Palette
-    out property <color> bg: dark-mode ? #111315 : #F7F8FA;
-    out property <color> surface: dark-mode ? #171A1D : #FFFFFF;
-    out property <color> elevated: dark-mode ? #1D2125 : #F0F2F5;
-    out property <color> interactive: dark-mode ? #242A30 : #E5E8EE;
-    out property <color> interactive-hover: dark-mode ? #2C333A : #DCE0E8;
-    out property <color> interactive-pressed: dark-mode ? #343C44 : #D0D6E0;
+    // Core Surfaces
+    out property <color> pure-black: #000000;
+    out property <color> bg: dark-mode ? #080D19 : #F8FAFC;
+    out property <color> surface: dark-mode ? #0D1424 : #FFFFFF;
+    out property <color> elevated: dark-mode ? #131C2E : #F1F5F9;
+    out property <color> interactive: dark-mode ? #1A253B : #E2E8F0;
+    out property <color> interactive-hover: dark-mode ? #22304A : #CBD5E1;
+    out property <color> interactive-pressed: dark-mode ? #2A3A57 : #B8C4D4;
 
-    out property <color> text-primary: dark-mode ? #E7E9EC : #111315;
-    out property <color> text-secondary: dark-mode ? #9299A1 : #525866;
-    out property <color> text-muted: dark-mode ? #666E78 : #6E7785;
-    out property <color> text-on-accent: dark-mode ? #0F1115 : #FFFFFF;
+    // Text Hierarchy
+    out property <color> text-primary: dark-mode ? #FFFFFF : #0F172A;
+    out property <color> text-secondary: dark-mode ? #AAB4C5 : #475569;
+    out property <color> text-muted: dark-mode ? #778399 : #64748B;
 
-    out property <color> border: dark-mode ? #2A3036 : #DDE1E8;
-    out property <color> border-subtle: dark-mode ? #21262B : #EAEDF2;
+    // Borders
+    out property <color> border: dark-mode ? #263247 : #E2E8F0;
+    out property <color> border-subtle: dark-mode ? #1B2538 : #EEF2F6;
 
-    out property <color> accent: dark-mode ? #8B9CFB : #4F63E7;
-    out property <color> accent-hover: dark-mode ? #9EADFC : #3E52D6;
-    out property <color> accent-pressed: dark-mode ? #788BF8 : #3345C2;
-    out property <color> secondary-accent: dark-mode ? #79C8D8 : #1D8FA6;
+    // Primary Action (High-contrast White on Navy / Slate on White)
+    out property <color> primary-bg: dark-mode ? #FFFFFF : #0F172A;
+    out property <color> primary-hover: dark-mode ? #E5EAF3 : #1E293B;
+    out property <color> primary-pressed: dark-mode ? #CFD8E6 : #334155;
+    out property <color> primary-text: dark-mode ? #080D19 : #FFFFFF;
 
-    out property <color> success: dark-mode ? #79C99A : #238A53;
-    out property <color> success-bg: dark-mode ? #1B3B2B : #E6F6ED;
-    out property <color> warning: dark-mode ? #E8BD76 : #C6831B;
-    out property <color> warning-bg: dark-mode ? #3A2E1A : #FDF4E3;
-    out property <color> error: dark-mode ? #E47D83 : #CF3B46;
-    out property <color> error-bg: dark-mode ? #3D1F24 : #FCEAEA;
-    out property <color> danger-hover: dark-mode ? #EC9196 : #B82E38;
-    out property <color> scrim: dark-mode ? #00000099 : #0F111566;
+    // Restrained Blue Interaction Accent
+    out property <color> accent: #2563EB;
+    out property <color> accent-hover: #3B82F6;
+    out property <color> accent-pressed: #1D4ED8;
+    out property <color> accent-subtle: dark-mode ? #162447 : #EFF6FF;
+    out property <color> secondary-accent: dark-mode ? #60A5FA : #2563EB;
+    out property <color> text-on-accent: #FFFFFF;
+
+    // Semantic Status
+    out property <color> success: dark-mode ? #34D399 : #059669;
+    out property <color> success-bg: dark-mode ? #0B2A22 : #ECFDF5;
+    out property <color> warning: dark-mode ? #FBBF24 : #D97706;
+    out property <color> warning-bg: dark-mode ? #2B2110 : #FFFBEB;
+    out property <color> error: dark-mode ? #F87171 : #DC2626;
+    out property <color> error-bg: dark-mode ? #2F1519 : #FEF2F2;
+    out property <color> danger-hover: dark-mode ? #FCA5A5 : #B91C1C;
+    out property <color> scrim: dark-mode ? #000000AA : #0F172A66;
 
     // 4px Spacing Grid
     out property <length> space-1: 4px;
@@ -46,11 +59,13 @@ export global Theme {
     out property <length> space-5: 20px;
     out property <length> space-6: 24px;
     out property <length> space-8: 32px;
+    out property <length> space-10: 40px;
 
-    // Radii (Restrained, crisp desktop feel)
+    // Radii
     out property <length> radius-sm: 4px;
     out property <length> radius-md: 6px;
-    out property <length> radius-lg: 8px;
+    out property <length> radius-lg: 10px;
+    out property <length> radius-xl: 14px;
 
     // Typography
     out property <length> font-xs: 11px;
@@ -58,5 +73,6 @@ export global Theme {
     out property <length> font-base: 13px;
     out property <length> font-md: 15px;
     out property <length> font-lg: 18px;
-    out property <length> font-xl: 22px;
+    out property <length> font-xl: 24px;
+    out property <length> font-display: 30px;
 }

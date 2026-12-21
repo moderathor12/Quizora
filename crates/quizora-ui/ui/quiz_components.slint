@@ -1,15 +1,17 @@
 import { Theme } from "../../quizora-design-system/ui/tokens.slint";
 
 export component QLogoMark inherits Rectangle {
-    width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    background: Theme.accent;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: Theme.dark-mode ? #FFFFFF : #080D19;
+    border-width: 1px;
+    border-color: Theme.dark-mode ? #FFFFFF : #080D19;
 
     Text {
         text: "Q";
-        color: Theme.text-on-accent;
-        font-size: 14px;
+        color: Theme.dark-mode ? #080D19 : #FFFFFF;
+        font-size: 16px;
         font-weight: 800;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -20,17 +22,27 @@ export component QTimerPill inherits Rectangle {
     in property <int> seconds-remaining: 30;
     in property <bool> urgent: false;
 
-    height: 28px;
-    min-width: 68px;
+    height: 32px;
+    min-width: 74px;
     border-radius: Theme.radius-md;
-    background: Theme.elevated;
+    background: urgent ? Theme.error-bg : Theme.elevated;
     border-width: 1px;
     border-color: urgent ? Theme.error : Theme.border;
 
     HorizontalLayout {
         padding-left: Theme.space-3;
         padding-right: Theme.space-3;
+        spacing: 6px;
         alignment: center;
+
+        Image {
+            source: @image-url("../../../assets/icons/ui/history.svg");
+            width: 14px;
+            height: 14px;
+            y: (parent.height - self.height) / 2;
+            colorize: urgent ? Theme.error : Theme.text-secondary;
+        }
+
         Text {
             text: root.seconds-remaining + "s";
             color: urgent ? Theme.error : Theme.text-primary;
@@ -50,32 +62,34 @@ export component QAnswerOptionButton inherits Rectangle {
     in property <bool> enabled: true;
     callback clicked();
 
-    min-height: 48px;
-    border-radius: Theme.radius-md;
+    min-height: 54px;
+    border-radius: Theme.radius-lg;
     background: revealed ? (is-correct ? Theme.success-bg : (selected ? Theme.error-bg : Theme.surface))
         : ta.pressed ? Theme.interactive-pressed
-        : selected ? Theme.interactive
+        : selected ? Theme.accent-subtle
         : (ta.has-hover ? Theme.elevated : Theme.surface);
     border-width: 1px;
     border-color: revealed ? (is-correct ? Theme.success : (selected ? Theme.error : Theme.border))
         : selected ? Theme.accent
-        : Theme.border;
+        : (ta.has-hover ? Theme.border : Theme.border);
 
     animate background { duration: Theme.anim-fast; }
     animate border-color { duration: Theme.anim-fast; }
 
     HorizontalLayout {
-        padding: Theme.space-3;
+        padding: Theme.space-4;
         spacing: Theme.space-3;
 
         Rectangle {
-            width: 26px;
-            height: 26px;
-            border-radius: Theme.radius-sm;
-            background: selected ? Theme.accent : Theme.elevated;
+            width: 28px;
+            height: 28px;
+            border-radius: Theme.radius-md;
+            background: revealed ? (is-correct ? Theme.success : (selected ? Theme.error : Theme.elevated))
+                : selected ? Theme.accent
+                : Theme.elevated;
             Text {
                 text: root.letter;
-                color: selected ? Theme.text-on-accent : Theme.text-secondary;
+                color: (selected || (revealed && is-correct)) ? #FFFFFF : Theme.text-secondary;
                 font-size: Theme.font-sm;
                 font-weight: 700;
                 horizontal-alignment: center;
@@ -88,6 +102,7 @@ export component QAnswerOptionButton inherits Rectangle {
             text: root.text;
             color: Theme.text-primary;
             font-size: Theme.font-md;
+            font-weight: 500;
             vertical-alignment: center;
             wrap: word-wrap;
         }
