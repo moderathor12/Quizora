@@ -59,19 +59,20 @@ export component QAnswerOptionButton inherits Rectangle {
     in property <bool> selected: false;
     in property <bool> revealed: false;
     in property <bool> is-correct: false;
+    in property <bool> is-poll: false;
     in property <bool> enabled: true;
     callback clicked();
 
     min-height: 54px;
     border-radius: Theme.radius-lg;
-    background: revealed ? (is-correct ? Theme.success-bg : (selected ? Theme.error-bg : Theme.surface))
+    background: revealed && !is-poll ? (is-correct ? Theme.success-bg : (selected ? Theme.error-bg : Theme.surface))
         : ta.pressed ? Theme.interactive-pressed
         : selected ? Theme.accent-subtle
         : (ta.has-hover ? Theme.elevated : Theme.surface);
     border-width: 1px;
-    border-color: revealed ? (is-correct ? Theme.success : (selected ? Theme.error : Theme.border))
+    border-color: revealed && !is-poll ? (is-correct ? Theme.success : (selected ? Theme.error : Theme.border))
         : selected ? Theme.accent
-        : (ta.has-hover ? Theme.border : Theme.border);
+        : (ta.has-hover ? Theme.border-hover : Theme.border);
 
     animate background { duration: Theme.anim-fast; }
     animate border-color { duration: Theme.anim-fast; }
@@ -81,15 +82,18 @@ export component QAnswerOptionButton inherits Rectangle {
         spacing: Theme.space-3;
 
         Rectangle {
-            width: 28px;
-            height: 28px;
-            border-radius: Theme.radius-md;
-            background: revealed ? (is-correct ? Theme.success : (selected ? Theme.error : Theme.elevated))
+            width: 26px;
+            height: 26px;
+            y: (parent.height - self.height) / 2;
+            border-radius: Theme.radius-sm;
+            background: revealed && !is-poll ? (is-correct ? Theme.success : (selected ? Theme.error : Theme.elevated))
                 : selected ? Theme.accent
                 : Theme.elevated;
+            border-width: (selected || (revealed && !is-poll && is-correct)) ? 0px : 1px;
+            border-color: Theme.border;
             Text {
                 text: root.letter;
-                color: (selected || (revealed && is-correct)) ? #FFFFFF : Theme.text-secondary;
+                color: (selected || (revealed && !is-poll && is-correct)) ? #FFFFFF : Theme.text-secondary;
                 font-size: Theme.font-sm;
                 font-weight: 700;
                 horizontal-alignment: center;

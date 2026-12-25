@@ -5,6 +5,7 @@ export component QBadge inherits Rectangle {
     in property <string> label;
     in property <color> badge-color: Theme.text-secondary;
 
+    horizontal-stretch: 0;
     height: 22px;
     border-radius: Theme.radius-sm;
     background: Theme.elevated;
@@ -25,13 +26,37 @@ export component QBadge inherits Rectangle {
     }
 }
 
+export component QKbdHint inherits Rectangle {
+    in property <string> label;
+
+    horizontal-stretch: 0;
+    height: 20px;
+    border-radius: Theme.radius-sm;
+    background: Theme.elevated;
+    border-width: 1px;
+    border-color: Theme.border;
+
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        alignment: center;
+        Text {
+            text: root.label;
+            color: Theme.text-muted;
+            font-size: 10px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}
+
 export component QCard inherits Rectangle {
     in property <bool> interactive: false;
     callback clicked();
 
     background: (interactive && ta.has-hover) ? Theme.elevated : Theme.surface;
     border-width: 1px;
-    border-color: (interactive && ta.has-hover) ? Theme.accent : Theme.border;
+    border-color: (interactive && ta.has-hover) ? Theme.border-hover : Theme.border;
     border-radius: Theme.radius-lg;
 
     animate background { duration: Theme.anim-fast; }
@@ -48,12 +73,13 @@ export component QCard inherits Rectangle {
 
 export component QDivider inherits Rectangle {
     height: 1px;
-    background: Theme.border;
+    background: Theme.border-subtle;
 }
 
 export component QProgressBar inherits Rectangle {
     in property <float> progress: 0.0; // 0.0..1.0
     in property <color> bar-color: Theme.accent;
+    in property <duration> anim-duration: 150ms;
 
     height: 6px;
     border-radius: 3px;
@@ -67,7 +93,7 @@ export component QProgressBar inherits Rectangle {
         width: parent.width * Math.max(0.0, Math.min(1.0, root.progress));
         border-radius: 3px;
         background: root.bar-color;
-        animate width { duration: 150ms; }
+        animate width { duration: root.anim-duration; easing: linear; }
     }
 }
 
@@ -89,13 +115,22 @@ export component QInspectorSection inherits Rectangle {
 
 export component QListRow inherits Rectangle {
     in property <bool> selected: false;
+    in property <bool> hairline: false;
     callback clicked();
 
     height: 40px;
-    border-radius: Theme.radius-md;
-    background: selected ? Theme.interactive : (ta.has-hover ? Theme.elevated : transparent);
-    border-width: selected ? 1px : 0px;
-    border-color: Theme.border;
+    border-radius: hairline ? 0px : Theme.radius-md;
+    background: selected ? Theme.accent-subtle : (ta.has-hover ? Theme.elevated : transparent);
+
+    animate background { duration: Theme.anim-fast; }
+
+    if root.hairline : Rectangle {
+        x: 0px;
+        y: parent.height - 1px;
+        width: parent.width;
+        height: 1px;
+        background: Theme.border-subtle;
+    }
 
     ta := TouchArea {
         mouse-cursor: pointer;

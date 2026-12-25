@@ -32,6 +32,7 @@ struct ViewerState {
     loaded: Option<LoadedQuizxPackage>,
     controller: Option<PresentationController>,
     multi_selected: HashSet<Uuid>,
+    last_selected_index: Option<usize>,
     revealed: bool,
     last_feedback: String,
     last_is_correct: bool,
@@ -148,9 +149,15 @@ fn sync_play(window: &ViewerWindow, state: &ViewerState) {
     let idx = ctrl.current_index();
     let score = ctrl.leaderboard().first().map(|p| p.score).unwrap_or(0);
     let secs = ctrl.remaining_seconds();
+    let total_ms = u64::from(ctrl.session.timer.duration_seconds) * 1000;
+    let timer_ratio = if total_ms > 0 {
+        (ctrl.session.timer.remaining_ms as f32 / total_ms as f32).clamp(0.0, 1.0)
+    } else {
+        1.0
+    };
 
     window.set_play_progress_label(format!("Question {} / {}", idx + 1, total).into());
-    window.set_play_progress_ratio((idx + 1) as f32 / total as f32);
+    window.set_play_progress_ratio(timer_ratio);
     window.set_play_timer_secs(secs as i32);
     window.set_play_timer_urgent(secs <= 5);
     window.set_play_score(score as i32);
@@ -180,7 +187,8 @@ fn sync_play(window: &ViewerWindow, state: &ViewerState) {
                     index: i as i32,
                     letter: letters.get(i).copied().unwrap_or("?").into(),
                     text: o.text.clone().into(),
-                    selected: state.multi_selected.contains(&o.id),
+                    selected: state.last_selected_index == Some(i)
+                        || state.multi_selected.contains(&o.id),
                     is_correct: o.id == mc.correct_answer_id,
                 })
                 .collect(),
@@ -192,7 +200,8 @@ fn sync_play(window: &ViewerWindow, state: &ViewerState) {
                     index: i as i32,
                     letter: letters.get(i).copied().unwrap_or("?").into(),
                     text: o.text.clone().into(),
-                    selected: state.multi_selected.contains(&o.id),
+                    selected: state.last_selected_index == Some(i)
+                        || state.multi_selected.contains(&o.id),
                     is_correct: o.id == iq.correct_answer_id,
                 })
                 .collect(),
@@ -201,14 +210,14 @@ fn sync_play(window: &ViewerWindow, state: &ViewerState) {
                     index: 0,
                     letter: "T".into(),
                     text: "True".into(),
-                    selected: false,
+                    selected: state.last_selected_index == Some(0),
                     is_correct: tf.correct_answer == TrueFalseAnswer::True,
                 },
                 ViewerOptionItem {
                     index: 1,
                     letter: "F".into(),
                     text: "False".into(),
-                    selected: false,
+                    selected: state.last_selected_index == Some(1),
                     is_correct: tf.correct_answer == TrueFalseAnswer::False,
                 },
             ],
@@ -232,8 +241,9 @@ fn sync_play(window: &ViewerWindow, state: &ViewerState) {
                     index: i as i32,
                     letter: letters.get(i).copied().unwrap_or("?").into(),
                     text: o.text.clone().into(),
-                    selected: state.multi_selected.contains(&o.id),
-                    is_correct: true,
+                    selected: state.last_selected_index == Some(i)
+                        || state.multi_selected.contains(&o.id),
+                    is_correct: false,
                 })
                 .collect(),
             Question::MatchingPairs(mp) => mp
@@ -357,6 +367,7 @@ fn main() -> Result<()> {
         loaded: None,
         controller: None,
         multi_selected: HashSet::new(),
+        last_selected_index: None,
         revealed: false,
         last_feedback: String::new(),
         last_is_correct: false,
@@ -378,17 +389,32 @@ fn main() -> Result<()> {
         }
     }
 
-    // Countdown Timer (ticks every 250ms while in Answer phase)
+    // Countdown Timer (smooth ~60fps delta tick using Instant; full UI sync only when integer second changes)
     let timer = Timer::default();
+    let last_tick = Rc::new(RefCell::new(std::time::Instant::now()));
     {
         let w = window.as_weak();
         let st = Rc::clone(&state);
-        timer.start(TimerMode::Repeated, Duration::from_millis(250), move || {
+        let lt = Rc::clone(&last_tick);
+        timer.start(TimerMode::Repeated, Duration::from_millis(16), move || {
+            let now = std::time::Instant::now();
+            let elapsed_ms = {
+                let mut prev = lt.borrow_mut();
+                let ms = now.duration_since(*prev).as_millis() as u64;
+                if ms == 0 {
+                    return;
+                }
+                *prev = now;
+                // Cap huge jump (e.g. debugger/sleep) while preserving smooth normal frames
+                ms.min(1000)
+            };
+
             let Some(win) = w.upgrade() else { return };
             let mut s = st.borrow_mut();
+            let prev_secs = s.controller.as_ref().map(|c| c.remaining_seconds());
             let expired = if let Some(ctrl) = s.controller.as_mut() {
                 if ctrl.phase() == GamePhase::Answering {
-                    ctrl.tick(250).unwrap_or(false)
+                    ctrl.tick(elapsed_ms).unwrap_or(false)
                 } else {
                     false
                 }
@@ -400,8 +426,22 @@ fn main() -> Result<()> {
                 s.last_is_correct = false;
                 s.last_feedback = "Time's up! (0 pts)".into();
             }
-            if s.controller.is_some() && win.get_screen() == "play" {
-                sync_play(&win, &s);
+            if let Some(ctrl) = s.controller.as_ref() {
+                if win.get_screen() == "play" {
+                    let cur_secs = ctrl.remaining_seconds();
+                    if expired || prev_secs != Some(cur_secs) {
+                        sync_play(&win, &s);
+                    } else {
+                        let total_ms = u64::from(ctrl.session.timer.duration_seconds) * 1000;
+                        let timer_ratio = if total_ms > 0 {
+                            (ctrl.session.timer.remaining_ms as f32 / total_ms as f32)
+                                .clamp(0.0, 1.0)
+                        } else {
+                            1.0
+                        };
+                        win.set_play_progress_ratio(timer_ratio);
+                    }
+                }
             }
         });
     }
@@ -459,6 +499,7 @@ fn main() -> Result<()> {
             let _ = ctrl.start_question();
             s.controller = Some(ctrl);
             s.multi_selected.clear();
+            s.last_selected_index = None;
             s.revealed = false;
             s.last_feedback.clear();
             win.set_play_text_answer("".into());
@@ -475,10 +516,10 @@ fn main() -> Result<()> {
             let Some(win) = w.upgrade() else { return };
             let mut s = st.borrow_mut();
             let mut submit_now: Option<AnswerSubmission> = None;
+            let idx = opt_idx.max(0) as usize;
 
             if let Some(ctrl) = s.controller.as_ref() {
                 if let Some(q) = ctrl.current_question() {
-                    let idx = opt_idx.max(0) as usize;
                     match q {
                         Question::MultipleChoice(mc) => {
                             if let Some(opt) = mc.options.get(idx) {
@@ -528,6 +569,7 @@ fn main() -> Result<()> {
             }
 
             if let Some(sub) = submit_now {
+                s.last_selected_index = Some(idx);
                 if let Some(ctrl) = s.controller.as_mut() {
                     if let Ok(rec) = ctrl.submit_answer(&sub) {
                         s.revealed = true;
@@ -592,6 +634,7 @@ fn main() -> Result<()> {
                 .unwrap_or(false);
             if has_next {
                 s.multi_selected.clear();
+                s.last_selected_index = None;
                 s.revealed = false;
                 s.last_feedback.clear();
                 win.set_play_text_answer("".into());
@@ -614,6 +657,7 @@ fn main() -> Result<()> {
                 let _ = ctrl.start_question();
             }
             s.multi_selected.clear();
+            s.last_selected_index = None;
             s.revealed = false;
             s.last_feedback.clear();
             win.set_play_text_answer("".into());

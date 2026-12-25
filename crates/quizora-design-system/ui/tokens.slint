@@ -1,55 +1,63 @@
-// Quizora Desktop 2.0 — Unified Design System Tokens (Dark & Light Themes)
-// Aligned with https://moderathor12.github.io/Quizora-website/
+// Quizora Desktop 2.0 — Direction 4: A+C Hybrid Design System Tokens
+// Linear Precision layout & hairline elevation + Quizora Deep-Navy Brand Identity
 
 export global Theme {
     in-out property <bool> dark-mode: true;
     in-out property <bool> reduced-motion: false;
 
     // Motion
-    out property <duration> anim-fast: reduced-motion ? 0ms : 120ms;
-    out property <duration> anim-normal: reduced-motion ? 0ms : 180ms;
+    out property <duration> anim-fast: reduced-motion ? 0ms : 110ms;
+    out property <duration> anim-normal: reduced-motion ? 0ms : 160ms;
 
-    // Core Surfaces
+    // Core Surfaces (Dark: Signature Deep Navy | Light: Crisp Neutral Slate)
     out property <color> pure-black: #000000;
-    out property <color> bg: dark-mode ? #080D19 : #F8FAFC;
-    out property <color> surface: dark-mode ? #0D1424 : #FFFFFF;
-    out property <color> elevated: dark-mode ? #131C2E : #F1F5F9;
-    out property <color> interactive: dark-mode ? #1A253B : #E2E8F0;
-    out property <color> interactive-hover: dark-mode ? #22304A : #CBD5E1;
-    out property <color> interactive-pressed: dark-mode ? #2A3A57 : #B8C4D4;
+    out property <color> bg: dark-mode ? #070B14 : #F5F7FA;
+    out property <color> surface: dark-mode ? #0C1220 : #FFFFFF;
+    out property <color> elevated: dark-mode ? #121A2D : #EEF2F7;
+    out property <color> input-bg: dark-mode ? #0E1626 : #FFFFFF;
+    out property <color> interactive: dark-mode ? #172238 : #E4EAF2;
+    out property <color> interactive-hover: dark-mode ? #1E2C47 : #D8E0EB;
+    out property <color> interactive-pressed: dark-mode ? #253656 : #CBD5E1;
 
     // Text Hierarchy
-    out property <color> text-primary: dark-mode ? #FFFFFF : #0F172A;
-    out property <color> text-secondary: dark-mode ? #AAB4C5 : #475569;
-    out property <color> text-muted: dark-mode ? #778399 : #64748B;
+    out property <color> text-primary: dark-mode ? #F8FAFC : #0F172A;
+    out property <color> text-secondary: dark-mode ? #9EAEC4 : #475569;
+    out property <color> text-muted: dark-mode ? #6E7F99 : #64748B;
 
-    // Borders
-    out property <color> border: dark-mode ? #263247 : #E2E8F0;
-    out property <color> border-subtle: dark-mode ? #1B2538 : #EEF2F6;
+    // Hairline Borders & Focus Ring
+    out property <color> border: dark-mode ? #FFFFFF14 : #E2E8F0;
+    out property <color> border-subtle: dark-mode ? #FFFFFF0D : #EDF1F6;
+    out property <color> border-hover: dark-mode ? #FFFFFF28 : #CBD5E1;
+    out property <color> border-input: dark-mode ? #FFFFFF1A : #CBD5E1;
+    out property <color> focus-ring: dark-mode ? #3B82F6 : #2563EB;
 
-    // Primary Action (High-contrast White on Navy / Slate on White)
+    // Primary Action (High-Contrast White on Navy / Deep Slate on White)
     out property <color> primary-bg: dark-mode ? #FFFFFF : #0F172A;
-    out property <color> primary-hover: dark-mode ? #E5EAF3 : #1E293B;
+    out property <color> primary-hover: dark-mode ? #E6ECF5 : #1E293B;
     out property <color> primary-pressed: dark-mode ? #CFD8E6 : #334155;
-    out property <color> primary-text: dark-mode ? #080D19 : #FFFFFF;
+    out property <color> primary-text: dark-mode ? #070B14 : #FFFFFF;
 
-    // Restrained Blue Interaction Accent
+    // Restrained Brand Cobalt Accent
     out property <color> accent: #2563EB;
     out property <color> accent-hover: #3B82F6;
     out property <color> accent-pressed: #1D4ED8;
-    out property <color> accent-subtle: dark-mode ? #162447 : #EFF6FF;
+    out property <color> accent-subtle: dark-mode ? #142240 : #EFF6FF;
     out property <color> secondary-accent: dark-mode ? #60A5FA : #2563EB;
     out property <color> text-on-accent: #FFFFFF;
 
     // Semantic Status
     out property <color> success: dark-mode ? #34D399 : #059669;
-    out property <color> success-bg: dark-mode ? #0B2A22 : #ECFDF5;
+    out property <color> success-bg: dark-mode ? #0B2620 : #ECFDF5;
     out property <color> warning: dark-mode ? #FBBF24 : #D97706;
-    out property <color> warning-bg: dark-mode ? #2B2110 : #FFFBEB;
+    out property <color> warning-bg: dark-mode ? #291F0F : #FFFBEB;
     out property <color> error: dark-mode ? #F87171 : #DC2626;
-    out property <color> error-bg: dark-mode ? #2F1519 : #FEF2F2;
+    out property <color> error-bg: dark-mode ? #2B1317 : #FEF2F2;
     out property <color> danger-hover: dark-mode ? #FCA5A5 : #B91C1C;
-    out property <color> scrim: dark-mode ? #000000AA : #0F172A66;
+    out property <color> scrim: dark-mode ? #000000B0 : #0F172A55;
+
+    // Shadows (Floating Layers Only)
+    out property <color> shadow-soft: dark-mode ? #00000055 : #0F172A18;
+    out property <color> shadow-strong: dark-mode ? #00000080 : #0F172A2B;
 
     // 4px Spacing Grid
     out property <length> space-1: 4px;
@@ -65,14 +73,14 @@ export global Theme {
     out property <length> radius-sm: 4px;
     out property <length> radius-md: 6px;
     out property <length> radius-lg: 10px;
-    out property <length> radius-xl: 14px;
+    out property <length> radius-xl: 12px;
 
-    // Typography
+    // Typography Scale
     out property <length> font-xs: 11px;
     out property <length> font-sm: 12px;
     out property <length> font-base: 13px;
-    out property <length> font-md: 15px;
-    out property <length> font-lg: 18px;
-    out property <length> font-xl: 24px;
-    out property <length> font-display: 30px;
+    out property <length> font-md: 14px;
+    out property <length> font-lg: 17px;
+    out property <length> font-xl: 22px;
+    out property <length> font-display: 28px;
 }

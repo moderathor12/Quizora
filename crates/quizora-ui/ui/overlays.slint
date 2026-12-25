@@ -16,12 +16,15 @@ export component QConfirmDialog inherits Rectangle {
     }
 
     Rectangle {
-        width: 420px;
-        height: 190px;
+        width: min(420px, max(280px, parent.width - Theme.space-8));
+        height: 184px;
         background: Theme.surface;
         border-width: 1px;
         border-color: Theme.border;
         border-radius: Theme.radius-lg;
+        drop-shadow-blur: 28px;
+        drop-shadow-color: Theme.shadow-strong;
+        drop-shadow-offset-y: 12px;
 
         TouchArea { }
 
@@ -74,12 +77,15 @@ export component QAboutDialog inherits Rectangle {
     }
 
     Rectangle {
-        width: 440px;
-        height: 240px;
+        width: min(440px, max(280px, parent.width - Theme.space-8));
+        height: 236px;
         background: Theme.surface;
         border-width: 1px;
         border-color: Theme.border;
         border-radius: Theme.radius-lg;
+        drop-shadow-blur: 28px;
+        drop-shadow-color: Theme.shadow-strong;
+        drop-shadow-offset-y: 12px;
 
         TouchArea { }
 
@@ -137,15 +143,27 @@ export component QToast inherits Rectangle {
     border-radius: Theme.radius-md;
     background: Theme.elevated;
     border-width: 1px;
-    border-color: is-error ? Theme.error : Theme.accent;
+    border-color: is-error ? Theme.error : Theme.border-hover;
+    drop-shadow-blur: 20px;
+    drop-shadow-color: Theme.shadow-strong;
+    drop-shadow-offset-y: 6px;
 
     HorizontalLayout {
-        padding-left: Theme.space-4;
-        padding-right: Theme.space-4;
-        spacing: Theme.space-3;
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-3;
+        spacing: Theme.space-2;
         alignment: space-between;
 
+        Rectangle {
+            width: 6px;
+            height: 6px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 3px;
+            background: is-error ? Theme.error : Theme.success;
+        }
+
         Text {
+            horizontal-stretch: 1;
             text: root.message;
             color: is-error ? Theme.error : Theme.text-primary;
             font-size: Theme.font-base;
